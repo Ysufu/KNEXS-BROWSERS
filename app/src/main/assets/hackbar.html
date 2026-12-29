@@ -1,0 +1,84 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8">
+<style>
+:root{--a:#25c7b7}*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#0b0f14;color:#cfd8e3;font:13px/1.5 monospace}
+nav{display:flex;overflow-x:auto;border-bottom:1px solid #26303b;flex:none}
+button{background:none;border:1px solid #26303b;border-radius:8px;color:inherit;font:inherit;padding:9px 10px;margin:3px}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;margin:0;padding:12px 11px;white-space:nowrap}
+nav button.on{color:var(--a);border-color:var(--a)}
+button.acc{border-color:var(--a);color:var(--a)}
+main{flex:1;overflow:auto;padding:10px}
+textarea,input{width:100%;background:#141b23;border:1px solid #26303b;border-radius:8px;color:#fff;font:inherit;padding:9px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:0 4px}
+.out{white-space:pre-wrap;word-break:break-all;background:#141b23;border-radius:8px;padding:9px;margin-top:8px;min-height:20px}
+h3{color:var(--a);font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin:16px 0 6px}
+.card{border:1px solid #26303b;border-radius:10px;padding:8px;margin-bottom:8px}
+.code{display:block;white-space:pre-wrap;word-break:break-all;margin-bottom:6px;color:#e8c07d}
+.warn{color:#8a97a6;font-size:11.5px;padding:8px 0}
+label{display:block;color:#8a97a6;font-size:11px;margin:10px 0 4px}
+</style>
+<nav></nav><main></main>
+<script>
+const M=document.querySelector('main'),N=document.querySelector('nav');
+const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(text,fn,cls)=>{const b=el('button',text,cls);b.onclick=fn;return b};
+const names=['Encode/Decode','Hash','Payload','Params'];
+names.forEach((n,i)=>N.append(btn(n,()=>show(i))));N.append(btn('✕',()=>HB.close()));
+function init(color){document.documentElement.style.setProperty('--a',color);show(0)}
+function show(i){M.textContent='';[...N.children].forEach((b,j)=>b.className=i==j?'on':'');[encodeTab,hashTab,payloadTab,paramsTab][i]()}
+
+function encodeTab(){
+ const t=el('textarea');t.rows=4;t.placeholder='Tulis atau tempel teks di sini…';
+ const out=el('div','',  'out');
+ const run=f=>out.textContent=f(t.value)||'(kosong)';
+ const row=el('div',null,'row');
+ [['URL Encode',s=>HB.urlEncode(s)],['URL Decode',s=>HB.urlDecode(s)],
+  ['Base64 Encode',s=>HB.b64Encode(s)],['Base64 Decode',s=>HB.b64Decode(s)],
+  ['Hex Encode',s=>HB.hexEncode(s)],['Hex Decode',s=>HB.hexDecode(s)],
+  ['HTML Encode',s=>HB.htmlEncode(s)],['HTML Decode',s=>HB.htmlDecode(s)]]
+  .forEach(([label,f])=>row.append(btn(label,()=>run(f))));
+ const copy=btn('Salin hasil',()=>HB.copy(out.textContent),'acc');
+ M.append(el('label','Input'),t,row,out,copy)}
+
+function hashTab(){
+ const t=el('textarea');t.rows=3;t.placeholder='Tulis teks untuk di-hash…';
+ const out=el('div','',  'out');
+ const go=btn('Hitung MD5 / SHA-1 / SHA-256',()=>out.textContent=HB.hash(t.value),'acc');
+ M.append(el('label','Input'),t,go,out)}
+
+const PAYLOADS={
+ 'XSS (deteksi reflected/DOM)':['<script>alert(1)<\/script>','"><img src=x onerror=alert(1)>','\'"><svg onload=alert(1)>','javascript:alert(1)'],
+ 'SQL Injection (deteksi error/boolean)':["' OR '1'='1' -- -","\" OR \"1\"=\"1","' OR 1=1#",'1\' ORDER BY 10--'],
+ 'Path Traversal (deteksi akses file)':['../../../../etc/passwd','..%2f..%2f..%2fetc%2fpasswd','....//....//etc/passwd'],
+ 'SSTI (deteksi template engine)':['{{7*7}}','${7*7}','<%= 7*7 %>'],
+ 'Command Injection (deteksi echo)':['; id','| id','`id`','$(id)']
+};
+function payloadTab(){
+ M.append(el('div','Marker standar buat ngetes situs milik sendiri / yang ada izinnya. Bukan exploit siap pakai — cuma buat lihat apakah input dipantulkan atau diproses tanpa filter.','warn'));
+ for(const [cat,list] of Object.entries(PAYLOADS)){
+  M.append(el('h3',cat));
+  for(const p of list){const c=el('div',null,'card');c.append(el('code',p,'code'));
+   const row=el('div',null,'row');
+   row.append(btn('Salin',()=>HB.copy(p)),btn('Uji di URL',()=>testInUrl(p),'acc'));
+   c.append(row);M.append(c)}}}
+function testInUrl(payload){
+ let u;try{u=new URL(HB.currentUrl())}catch(e){return HB.copy(payload)}
+ const keys=[...u.searchParams.keys()];
+ if(keys.length)u.searchParams.set(keys[0],payload);else u.searchParams.set('test',payload);
+ HB.load(u.toString())}
+
+function paramsTab(){
+ let u;try{u=new URL(HB.currentUrl())}catch(e){M.append(el('div','Bukan alamat http/https.','warn'));return}
+ M.append(el('label','Alamat sekarang'),el('div',u.toString(),'out'));
+ const keys=[...u.searchParams.keys()];
+ if(!keys.length)M.append(el('div','Tidak ada parameter di URL ini.','warn'));
+ for(const k of keys){
+  const box=el('div',null,'card');box.append(el('label',k));
+  const i=el('input');i.value=u.searchParams.get(k);box.append(i);
+  const row=el('div',null,'row');
+  row.append(btn('Muat ulang dengan nilai ini',()=>{const v=new URL(u);v.searchParams.set(k,i.value);HB.load(v.toString())},'acc'));
+  box.append(row);M.append(box)}
+ const nk=el('input');nk.placeholder='nama parameter baru';
+ const nv=el('input');nv.placeholder='nilai';
+ M.append(el('label','Tambah parameter'),nk,nv,
+  btn('Tambah & muat',()=>{if(!nk.value)return;const v=new URL(u);v.searchParams.set(nk.value,nv.value);HB.load(v.toString())},'acc'))}
+</script>

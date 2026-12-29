@@ -81,8 +81,16 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 - Inspector layar penuh (assets/inspector.html + ui/Inspector.kt): pohon DOM, pohon file + penampil kode, console, network, storage
 - Belum: edit DOM/CSS live, tangkap log console halaman
 
+## Update v0.12 (belum di-compile/dites)
+- Tools baru: HackBar (ui/HackBar.kt + assets/hackbar.html), dari menu
+  - Encode/Decode: URL, Base64, Hex, HTML entity
+  - Hash: MD5, SHA-1, SHA-256
+  - Payload: marker XSS/SQLi/path traversal/SSTI/command injection (deteksi doang, bukan exploit siap pakai) + tombol "Uji di URL" yang ganti parameter URL lalu muat ulang
+  - Params: lihat dan ubah parameter query URL aktif, atau tambah parameter baru, lalu muat ulang
+  - Catatan: buat tes situs sendiri / yang ada izinnya
+
 ## Langkah berikutnya
-1. Build v0.11, perbaiki error compile, tes pemblokir dan halaman awal
+1. Build v0.12, perbaiki error compile, tes pemblokir dan halaman awal
 2. Sisa Fase 7: console dan elemen DOM/CSS
 3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari, Settings)
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
