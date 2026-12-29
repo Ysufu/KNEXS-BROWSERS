@@ -69,8 +69,11 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 ## Update v0.8
 - home.html: lampu neon dua tabung berkedip acak (referensi GIF dari user), tanpa tombol on/off; mati otomatis kalau animasi sistem dimatikan
 
+## Update v0.9
+- Kedip di home.html satu per satu dengan urutan acak (lampu, logo, teks)
+
 ## Langkah berikutnya
-1. Build v0.8, perbaiki error compile, tes pemblokir dan halaman awal
+1. Build v0.9, perbaiki error compile, tes pemblokir dan halaman awal
 2. Fase 7: Web Inspector (console, source, elemen, network, storage)
 3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari, Settings)
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas

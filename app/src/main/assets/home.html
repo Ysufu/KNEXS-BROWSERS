@@ -35,23 +35,30 @@ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)frame();
 
 <div id="lamp"><i></i><i></i></div><div id="glow"></div>
 <style>
-:root{--l:1}
+:root{--l:1;--logo:1;--text:1}
 h1{color:#fff;text-shadow:0 0 4px var(--a),0 0 12px var(--a),0 0 28px var(--a),0 0 48px var(--a)}
 /* rumah lampu neon dengan dua tabung, agak miring */
 #lamp{position:fixed;top:7vh;left:50%;width:min(72vw,340px);transform:translateX(-50%) rotate(-7deg);padding:10px 14px;background:#1a211f;border:1px solid #333d3a;border-radius:4px;pointer-events:none}
 #lamp i{display:block;height:9px;margin:6px 0;border-radius:6px;background:#eafff6;box-shadow:0 0 8px #fff,0 0 22px var(--a),0 0 48px var(--a);opacity:var(--l)}
 #glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 8%,var(--a),transparent 65%);opacity:calc(var(--l) * .2)}
-svg,h1{opacity:calc(.12 + var(--l) * .88)}
+svg{opacity:calc(.12 + var(--logo) * .88)}
+h1{opacity:calc(.12 + var(--text) * .88)}
 </style>
 <script>
 const rand=(a,b)=>a+Math.random()*(b-a);
-const light=v=>document.documentElement.style.setProperty('--l',v);
-// pola acak: lama menyala, lalu serentetan kedip dengan terang yang tidak sama.
+const light=(k,v)=>document.documentElement.style.setProperty(k,v);
+// satu per satu: lampu (--l), logo, atau teks, urutannya acak.
 // jeda minimal 170 ms supaya tidak lebih dari 3 kilatan per detik (aman untuk mata)
-function flicker(left){
-  if(left<=0){light(1);setTimeout(flicker,rand(700,3500),Math.floor(rand(2,8)));return}
-  light(left%2?rand(.65,1):rand(0,.35));
-  setTimeout(flicker,rand(170,Math.random()<.15?900:300),left-1);
+let last='';
+function next(){
+  const others=['--l','--logo','--text'].filter(k=>k!==last);
+  last=others[Math.floor(Math.random()*others.length)];
+  flicker(last,Math.floor(rand(2,7))*2);
 }
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)flicker(6);
+function flicker(k,left){
+  if(left<=0){light(k,1);setTimeout(next,rand(300,1800));return}
+  light(k,left%2?rand(.65,1):rand(0,.35));
+  setTimeout(flicker,rand(170,Math.random()<.15?700:300),k,left-1);
+}
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setTimeout(next,800);
 </script>
