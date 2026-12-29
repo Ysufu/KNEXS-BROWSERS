@@ -101,3 +101,15 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari)
 4. Perluas Strings.kt ke dialog lain (Download, Pemblokir iklan, Inspector, HackBar) biar ikut bahasa
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
+
+## Update v0.14 (belum di-compile/dites)
+- Sisa Fase 7 kelar: Inspector sekarang bisa
+  - Console: nangkep console.log/warn/error/info dan error JS dari halaman asli, tampil bareng hasil eval manual. Catatan jujur: cuma aktif sejak Inspector dibuka sampai halaman reload/navigasi lagi, nggak permanen
+  - Elements: tiap tag ada tombol ✎ buat edit outerHTML elemen itu dan simpan langsung ke halaman asli (pakai selector nth-of-type dari snapshot saat dibuka — kalau halaman berubah struktur di antara waktu buka Inspector dan simpan, bisa gagal/salah sasaran)
+  - Panel "CSS kustom" di atas Elements: tulis CSS, Terapkan langsung ke halaman lewat tag <style> sisipan, atau Bersihkan
+- Fix compile (sebelum v0.14)
+  - MainActivity.kt: EditText(this).apply { hint = t(this,...) } — di dalam apply{}, `this` itu si EditText, bukan Activity → ganti this@MainActivity (bikin error compile, sudah diperbaiki)
+  - SettingsView.kt: pakai Strings.lang(a) tapi lupa import com.knexs.browser.Strings (sudah ditambah)
+
+## Langkah berikutnya
+1. Build v0.14, tes semua menu (terutama Settings, Translate, dan Inspector yang belum pernah jalan)
