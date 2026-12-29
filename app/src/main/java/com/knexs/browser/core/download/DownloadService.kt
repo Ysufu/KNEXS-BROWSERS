@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import com.knexs.browser.ui.accent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -49,16 +51,21 @@ class DownloadService : Service() {
         val running = Downloader.tasks.filter { it.status == "Jalan" }
         val known = running.filter { it.size > 0 }
         val total = known.sumOf { it.size }
-        val percent = if (total > 0) (known.sumOf { it.done } * 100 / total).toInt() else 0
+        val segs = running.sumOf { it.segTotal }
+        val percent = if (total > 0) (known.sumOf { it.done } * 100 / total).toInt()
+            else if (segs > 0) running.sumOf { it.segDone } * 100 / segs else 0
         val speed = running.sumOf { it.speed } / 1024
         val pause = PendingIntent.getService(
             this, 1, Intent(this, DownloadService::class.java).setAction(PAUSE), PendingIntent.FLAG_IMMUTABLE
         )
+        val names = running.joinToString("\n") { "• ${it.name}" }
         return Notification.Builder(this, CHANNEL)
+            .setStyle(Notification.BigTextStyle().bigText("$speed KB/s\n$names"))
+            .setColor(accent(this))
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Mengunduh ${running.size} file")
+            .setContentTitle("Mengunduh ${running.size} file • $percent%")
             .setContentText("$percent%  $speed KB/s")
-            .setProgress(100, percent, total <= 0)
+            .setProgress(100, percent, total <= 0 && segs == 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open(this))
@@ -76,13 +83,19 @@ class DownloadService : Service() {
             runCatching { c.startForegroundService(Intent(c, DownloadService::class.java)) }
         }
 
-        fun result(c: Context, title: String, name: String) {
+        fun result(c: Context, title: String, name: String, uri: String = "") {
+            val view = if (uri.isEmpty()) open(c) else PendingIntent.getActivity(
+                c, name.hashCode(),
+                Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                PendingIntent.FLAG_IMMUTABLE
+            )
             channel(c)
             val n = Notification.Builder(c, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle(title)
                 .setContentText(name)
-                .setContentIntent(open(c))
+                .setContentIntent(view)
+                .setSubText(if (uri.isEmpty()) "Ketuk untuk cek" else "Ketuk untuk memutar")
                 .setAutoCancel(true)
                 .build()
             c.getSystemService(NotificationManager::class.java).notify(name.hashCode(), n)

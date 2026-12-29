@@ -27,6 +27,7 @@ import com.knexs.browser.ui.IntroView
 import com.knexs.browser.core.Library
 import com.knexs.browser.core.download.Downloader
 import com.knexs.browser.ui.showDownloads
+import com.knexs.browser.ui.styled
 import android.webkit.URLUtil
 import android.widget.Toast
 import org.json.JSONArray
@@ -194,7 +195,7 @@ class MainActivity : Activity() {
                 refresh()
                 dialog.dismiss()
             }
-            .show()
+            .styled()
     }
 
     private fun go() {
@@ -236,7 +237,7 @@ class MainActivity : Activity() {
             .setItems(items) { _, i -> tabs.select(i) }
             .setPositiveButton("Tab baru") { _, _ -> tabs.add(home) }
             .setNegativeButton("Tutup tab aktif") { _, _ -> tabs.close(home) }
-            .show()
+            .styled()
     }
 
     private fun showMenu() {
@@ -271,7 +272,7 @@ class MainActivity : Activity() {
                 8 -> if (w.progress < 100) w.stopLoading() else w.reload()
                 else -> if (w.canGoForward()) w.goForward()
             }
-        }.show()
+        }.styled()
     }
 
     private fun showMedia() {
@@ -284,12 +285,16 @@ class MainActivity : Activity() {
                 for (i in 0 until a.length()) tabs.found(w).add(a.getString(i))
             }
             val urls = tabs.found(w).toList()
-            val names = urls.map { URLUtil.guessFileName(it, null, null) }.toTypedArray()
+            val names = urls.map {
+                val file = URLUtil.guessFileName(it, null, null)
+                val kind = if (".m3u8" in it) "STREAM • bisa pilih resolusi" else file.substringAfterLast('.').uppercase()
+                "$file\n$kind • ${Uri.parse(it).host}"
+            }.toTypedArray()
             AlertDialog.Builder(this)
                 .setTitle(if (urls.isEmpty()) "Belum ada media. Putar videonya dulu." else "Media di halaman ini")
                 .setItems(names) { _, i -> tabs.download(w, urls[i]) }
                 .setPositiveButton("Daftar download") { _, _ -> showDownloads(this) }
-                .show()
+                .styled()
         }
     }
 
@@ -307,7 +312,7 @@ class MainActivity : Activity() {
             .setTitle(if (items.isEmpty()) "$title kosong" else title)
             .setItems(items.map { it.first }.toTypedArray()) { _, i -> tabs.load(items[i].second) }
         if (key == "history") builder.setNeutralButton("Hapus riwayat") { _, _ -> Library.clearHistory() }
-        builder.show()
+        builder.styled()
     }
 
     @Deprecated("Deprecated in Java")

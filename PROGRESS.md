@@ -52,6 +52,11 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 ## Status verifikasi
 - Perubahan logo, intro, toolbar, dan download service BELUM di-compile atau dites di HP
 
+## Update v0.5
+- APK v0.4 sudah jalan di HP user; laporan: video hasil download error
+- Ditambah: HLS tanpa enkripsi (pilih resolusi, gabung audio), header asli request, tolak respons HTML, popup gaya panel bawah (ui/Style.kt)
+- BELUM di-compile/dites. DASH (MPD), siaran langsung, dan stream terenkripsi tidak didukung
+
 ## Langkah berikutnya
 1. Build di GitHub Actions, perbaiki error, tes di HP (3 posisi toolbar; download saat app di background; jeda dari notifikasi)
 2. Fase 5B: downloader HLS (M3U8) non-DRM, lalu jadwal dan prioritas

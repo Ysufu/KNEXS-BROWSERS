@@ -18,7 +18,9 @@ import kotlin.concurrent.thread
 
 /** Mesin download: multi-koneksi (HTTP Range), jeda/lanjut, antrean. Tidak bergantung pada UI. */
 object Downloader {
-    class Task(val url: String, val name: String, val headers: Map<String, String>) {
+    class Task(val url: String, @Volatile var name: String, val headers: Map<String, String>, val audio: String = "") {
+        @Volatile var segDone = 0
+        @Volatile var segTotal = 0
         @Volatile var status = "Antre"
         @Volatile var size = -1L
         @Volatile var speed = 0L
@@ -74,7 +76,7 @@ object Downloader {
     }
 
     // batas kecepatan dipakai bersama semua koneksi
-    private fun throttle(bytes: Int) {
+    fun throttle(bytes: Int) {
         val limit = limitKb * 1024L
         if (limit <= 0) return
         val wait = synchronized(this) {
@@ -94,9 +96,9 @@ object Downloader {
         })
     }
 
-    fun add(url: String, name: String, headers: Map<String, String>): Boolean {
+    fun add(url: String, name: String, headers: Map<String, String>, audio: String = ""): Boolean {
         if (tasks.any { it.url == url }) return false
-        tasks.add(0, Task(url, name, headers))
+        tasks.add(0, Task(url, name, headers, audio))
         pump()
         return true
     }
@@ -114,7 +116,7 @@ object Downloader {
     fun remove(t: Task) {
         t.status = "Batal"
         tasks.remove(t)
-        if (!t.busy) temp(t).delete()
+        if (!t.busy) temp(t).deleteRecursively()
         save()
     }
 
@@ -151,6 +153,10 @@ object Downloader {
         try {
             val code = c.responseCode
             check(code == 200 || code == 206) { "HTTP $code" }
+            val type = c.contentType.orEmpty().substringBefore(';').trim().lowercase()
+            check(type != "text/html" || t.name.endsWith(".html")) { "Server mengirim halaman web, bukan file (link kedaluwarsa/ditolak)" }
+            val types = MimeTypeMap.getSingleton()
+            if (t.name.endsWith(".bin")) types.getExtensionFromMimeType(type)?.let { t.name = t.name.removeSuffix("bin") + it }
             val total = if (code == 206)
                 c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1L else -1L
             t.size = total
@@ -203,6 +209,18 @@ object Downloader {
         try {
             val file = temp(t)
             t.error = ""
+            if (t.url.substringBefore('?').endsWith(".m3u8", true)) {
+                val out = Hls.download(t, file)
+                if (out == null) {
+                    if (t !in tasks) file.deleteRecursively()
+                    return
+                }
+                publish(t, out)
+                file.deleteRecursively()
+                t.status = "Selesai"
+                DownloadService.result(app, "Download selesai", t.name, t.uri)
+                return
+            }
             if (t.parts.isEmpty() || !file.exists()) probe(t)
             val workers = t.parts.map { p -> thread { part(t, p, file) } }
             var last = t.done
@@ -213,14 +231,14 @@ object Downloader {
                 save()
             }
             if (t.status != "Jalan") {
-                if (t !in tasks) file.delete()
+                if (t !in tasks) file.deleteRecursively()
                 return
             }
             check(t.error.isEmpty()) { t.error }
             check(t.size < 0 || t.done == t.size) { "Ukuran file tidak cocok" }
             publish(t, file)
             t.status = "Selesai"
-            DownloadService.result(app, "Download selesai", t.name)
+            DownloadService.result(app, "Download selesai", t.name, t.uri)
         } catch (e: Exception) {
             t.error = e.message ?: "Gagal"
             if (t.status == "Jalan") {
@@ -265,7 +283,7 @@ object Downloader {
             a.put(
                 JSONObject().put("url", t.url).put("name", t.name).put("headers", JSONObject(t.headers))
                     .put("status", t.status).put("size", t.size).put("uri", t.uri)
-                    .put("file", t.file).put("parts", parts)
+                    .put("file", t.file).put("parts", parts).put("audio", t.audio)
             )
         }
         File(app.filesDir, "downloads.json").writeText(a.toString())
@@ -277,7 +295,7 @@ object Downloader {
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
                 val h = o.getJSONObject("headers")
-                val t = Task(o.getString("url"), o.getString("name"), h.keys().asSequence().associateWith { h.getString(it) })
+                val t = Task(o.getString("url"), o.getString("name"), h.keys().asSequence().associateWith { h.getString(it) }, o.optString("audio"))
                 val s = o.getString("status")
                 t.status = if (s == "Selesai" || s == "Gagal") s else "Jeda"
                 t.size = o.getLong("size")

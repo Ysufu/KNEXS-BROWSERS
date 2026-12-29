@@ -24,6 +24,7 @@ private fun describe(t: Downloader.Task): String {
     val waiting = t.status == "Antre" && !Downloader.allowed()
     var s = "${t.name}\n${if (waiting) "Menunggu Wi-Fi" else t.status}  "
     s += if (t.size > 0) "${t.done * 100 / t.size}% dari ${mb(t.size)}" else mb(t.done)
+    if (t.segTotal > 0 && t.status != "Selesai") s += "  •  ${t.segDone * 100 / t.segTotal}% (${t.segDone}/${t.segTotal} segmen)"
     if (t.speed > 0) {
         s += "  ${mb(t.speed)}/s"
         if (t.size > 0) s += "  sisa ${(t.size - t.done) / t.speed} dtk"
@@ -47,7 +48,7 @@ private fun actions(a: Activity, t: Downloader.Task) {
                 a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t.uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             }.onFailure { Toast.makeText(a, "Tidak ada app untuk membuka file ini", Toast.LENGTH_SHORT).show() }
         }
-    }.show()
+    }.styled()
 }
 
 fun askNotification(a: Activity) {
@@ -76,7 +77,7 @@ private fun options(a: Activity) {
             6 -> Downloader.wifiOnly = !Downloader.wifiOnly
         }
         if (i >= 3) options(a)
-    }.show()
+    }.styled()
 }
 
 private fun next(values: List<Int>, now: Int) = values[(values.indexOf(now) + 1) % values.size]
@@ -97,7 +98,7 @@ private fun batch(a: Activity) {
             Toast.makeText(a, "$added file masuk antrean", Toast.LENGTH_SHORT).show()
         }
         .setNegativeButton("Batal", null)
-        .show()
+        .styled()
 }
 
 fun showDownloads(a: Activity) {
@@ -127,5 +128,6 @@ fun showDownloads(a: Activity) {
     }
     dialog.setOnDismissListener { handler.removeCallbacks(tick) }
     dialog.show()
+    dialog.window?.setBackgroundDrawableResource(android.R.color.background_dark)
     tick.run()
 }
