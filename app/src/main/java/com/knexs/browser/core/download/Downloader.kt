@@ -1,0 +1,232 @@
+package com.knexs.browser.core.download
+
+import android.content.ContentValues
+import android.content.Context
+import android.provider.MediaStore
+import android.webkit.MimeTypeMap
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
+
+/** Mesin download: multi-koneksi (HTTP Range), jeda/lanjut, antrean. Tidak bergantung pada UI. */
+object Downloader {
+    class Task(val url: String, val name: String, val headers: Map<String, String>) {
+        @Volatile var status = "Antre"
+        @Volatile var size = -1L
+        @Volatile var speed = 0L
+        @Volatile var error = ""
+        @Volatile var busy = false
+        var parts = listOf<LongArray>() // [awal, akhir, sudah]
+        var uri = ""
+        var file = "${System.nanoTime()}.part"
+        val done: Long get() = parts.sumOf { it[2] }
+    }
+
+    val tasks = CopyOnWriteArrayList<Task>()
+    private const val CONNECTIONS = 4
+    private const val MAX_ACTIVE = 2
+    private lateinit var app: Context
+
+    fun init(c: Context) {
+        if (::app.isInitialized) return
+        app = c.applicationContext
+        load()
+    }
+
+    fun add(url: String, name: String, headers: Map<String, String>): Boolean {
+        if (tasks.any { it.url == url }) return false
+        tasks.add(0, Task(url, name, headers))
+        pump()
+        return true
+    }
+
+    fun pause(t: Task) {
+        t.status = "Jeda"
+        save()
+    }
+
+    fun resume(t: Task) {
+        t.status = "Antre"
+        pump()
+    }
+
+    fun remove(t: Task) {
+        t.status = "Batal"
+        tasks.remove(t)
+        if (!t.busy) temp(t).delete()
+        save()
+    }
+
+    private fun temp(t: Task) = File(app.getExternalFilesDir(null), t.file)
+
+    @Synchronized
+    private fun pump() {
+        while (tasks.count { it.busy } < MAX_ACTIVE) {
+            val t = tasks.lastOrNull { it.status == "Antre" && !it.busy } ?: break
+            t.busy = true
+            t.status = "Jalan"
+            thread {
+                work(t)
+                t.busy = false
+                save()
+                pump()
+            }
+        }
+    }
+
+    private fun conn(t: Task, range: String?): HttpURLConnection =
+        (URL(t.url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 15000
+            t.headers.forEach { (k, v) -> setRequestProperty(k, v) }
+            setRequestProperty("Accept-Encoding", "identity")
+            if (range != null) setRequestProperty("Range", range)
+        }
+
+    private fun probe(t: Task) {
+        val c = conn(t, "bytes=0-0")
+        try {
+            val code = c.responseCode
+            check(code == 200 || code == 206) { "HTTP $code" }
+            val total = if (code == 206)
+                c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1L else -1L
+            t.size = total
+            t.parts = if (total > 0) {
+                val n = if (total < 1_000_000) 1 else CONNECTIONS
+                val step = total / n
+                List(n) { longArrayOf(it * step, if (it == n - 1) total - 1 else (it + 1) * step - 1, 0) }
+            } else listOf(longArrayOf(0, -1, 0))
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun part(t: Task, p: LongArray, file: File) {
+        var message = "Koneksi putus"
+        var tries = 0
+        val ranged = t.size > 0
+        while (t.status == "Jalan" && (!ranged || p[2] <= p[1] - p[0])) {
+            if (tries++ == 5) {
+                t.error = message
+                return
+            }
+            try {
+                val c = conn(t, if (ranged) "bytes=${p[0] + p[2]}-${p[1]}" else null)
+                check(c.responseCode == if (ranged) 206 else 200) { "HTTP ${c.responseCode}" }
+                if (!ranged) p[2] = 0L // server tanpa Range: ulang dari awal
+                c.inputStream.use { input ->
+                    RandomAccessFile(file, "rw").use { out ->
+                        out.seek(p[0] + p[2])
+                        val buffer = ByteArray(65536)
+                        while (t.status == "Jalan") {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            out.write(buffer, 0, n)
+                            p[2] += n.toLong()
+                        }
+                        if (!ranged) out.setLength(p[2])
+                    }
+                }
+                if (!ranged) return
+            } catch (e: Exception) {
+                message = e.message ?: message
+                Thread.sleep(2000)
+            }
+        }
+    }
+
+    private fun work(t: Task) {
+        try {
+            val file = temp(t)
+            t.error = ""
+            if (t.parts.isEmpty() || !file.exists()) probe(t)
+            val workers = t.parts.map { p -> thread { part(t, p, file) } }
+            var last = t.done
+            while (workers.any { it.isAlive }) {
+                Thread.sleep(1000)
+                t.speed = t.done - last
+                last = t.done
+                save()
+            }
+            if (t.status != "Jalan") {
+                if (t !in tasks) file.delete()
+                return
+            }
+            check(t.error.isEmpty()) { t.error }
+            check(t.size < 0 || t.done == t.size) { "Ukuran file tidak cocok" }
+            publish(t, file)
+            t.status = "Selesai"
+        } catch (e: Exception) {
+            t.error = e.message ?: "Gagal"
+            if (t.status == "Jalan") t.status = "Gagal"
+        } finally {
+            t.speed = 0
+        }
+    }
+
+    // pindahkan ke folder Download publik, dikelompokkan per jenis
+    private fun publish(t: Task, file: File) {
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.name.substringAfterLast('.').lowercase())
+        val folder = when (mime?.substringBefore('/')) {
+            "video" -> "Video"
+            "audio" -> "Audio"
+            "image" -> "Gambar"
+            else -> "Lainnya"
+        }
+        val values = ContentValues()
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, t.name)
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/KNEXS/$folder")
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1)
+        if (mime != null) values.put(MediaStore.MediaColumns.MIME_TYPE, mime)
+        val resolver = app.contentResolver
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+        resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
+        val ready = ContentValues()
+        ready.put(MediaStore.MediaColumns.IS_PENDING, 0)
+        resolver.update(uri, ready, null, null)
+        t.uri = uri.toString()
+        file.delete()
+    }
+
+    @Synchronized
+    private fun save() {
+        val a = JSONArray()
+        tasks.forEach { t ->
+            val parts = JSONArray()
+            t.parts.forEach { parts.put(JSONArray(it.toList())) }
+            a.put(
+                JSONObject().put("url", t.url).put("name", t.name).put("headers", JSONObject(t.headers))
+                    .put("status", t.status).put("size", t.size).put("uri", t.uri)
+                    .put("file", t.file).put("parts", parts)
+            )
+        }
+        File(app.filesDir, "downloads.json").writeText(a.toString())
+    }
+
+    private fun load() {
+        runCatching {
+            val a = JSONArray(File(app.filesDir, "downloads.json").readText())
+            for (i in 0 until a.length()) {
+                val o = a.getJSONObject(i)
+                val h = o.getJSONObject("headers")
+                val t = Task(o.getString("url"), o.getString("name"), h.keys().asSequence().associateWith { h.getString(it) })
+                val s = o.getString("status")
+                t.status = if (s == "Selesai" || s == "Gagal") s else "Jeda"
+                t.size = o.getLong("size")
+                t.uri = o.getString("uri")
+                t.file = o.getString("file")
+                val parts = o.getJSONArray("parts")
+                t.parts = List(parts.length()) { n ->
+                    val x = parts.getJSONArray(n)
+                    LongArray(3) { x.getLong(it) }
+                }
+                tasks.add(t)
+            }
+        }
+    }
+}

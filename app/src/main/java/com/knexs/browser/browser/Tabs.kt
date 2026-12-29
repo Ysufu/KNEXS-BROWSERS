@@ -15,6 +15,11 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
 import com.knexs.browser.core.Blocker
+import com.knexs.browser.core.Library
+import com.knexs.browser.core.download.Downloader
+import android.webkit.CookieManager
+import android.webkit.URLUtil
+import java.util.concurrent.ConcurrentHashMap
 import java.io.ByteArrayInputStream
 
 class Tabs(private val activity: Activity, private val box: FrameLayout, private val onChange: () -> Unit) {
@@ -26,6 +31,24 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
     // tab yang sedang memuat URL pilihan user: redirect server diizinkan
     private val trusted = mutableSetOf<WebView>()
     private var dialog: AlertDialog? = null
+
+    private val media = ConcurrentHashMap<WebView, MutableSet<String>>()
+    private val mediaExt = Regex("\\.(mp4|mkv|webm|mov|avi|m4v|mp3|wav|flac|aac|ogg|m4a|opus|m3u8|mpd)$", RegexOption.IGNORE_CASE)
+
+    fun found(w: WebView): MutableSet<String> = media.getOrPut(w) { ConcurrentHashMap.newKeySet<String>() }
+
+    private fun toast(s: String) = Toast.makeText(activity, s, Toast.LENGTH_SHORT).show()
+
+    fun download(w: WebView, url: String, name: String = URLUtil.guessFileName(url, null, null)) {
+        if (!url.startsWith("http")) return toast("Link jenis ini belum bisa diunduh")
+        val path = url.substringBefore('?')
+        if (path.endsWith(".m3u8", true) || path.endsWith(".mpd", true)) return toast("Stream M3U8/MPD menyusul di paket 2B")
+        val headers = HashMap<String, String>()
+        headers["User-Agent"] = w.settings.userAgentString.orEmpty()
+        w.url?.takeIf { it.startsWith("http") }?.let { headers["Referer"] = it }
+        CookieManager.getInstance().getCookie(url)?.let { headers["Cookie"] = it }
+        toast(if (Downloader.add(url, name, headers)) "Masuk antrean: $name" else "Sudah ada di daftar download")
+    }
 
     fun add(url: String) {
         val w = create()
@@ -53,6 +76,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         val w = list.removeAt(index)
         box.removeView(w)
         trusted.remove(w)
+        media.remove(w)
         w.destroy()
         if (list.isEmpty()) add(home) else select(minOf(index, list.lastIndex))
     }
@@ -69,6 +93,9 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         settings.setSupportMultipleWindows(true)
         webViewClient = client
         webChromeClient = chrome
+        setDownloadListener { url, _, disposition, mime, _ ->
+            download(this, url, URLUtil.guessFileName(url, disposition, mime))
+        }
     }
 
     private fun site(u: Uri): String {
@@ -92,10 +119,15 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
     }
 
     private val client: WebViewClient = object : WebViewClient() {
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             if (!request.isForMainFrame && Blocker.isBlocked(request.url))
-                WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
-            else null
+                return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+            if (request.url.path?.let { mediaExt.containsMatchIn(it) } == true) {
+                found(view).add(request.url.toString())
+                view.post { onChange() }
+            }
+            return null
+        }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val to = request.url
@@ -115,11 +147,13 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            media.remove(view)
             onChange()
         }
 
         override fun onPageFinished(view: WebView, url: String) {
             trusted.remove(view)
+            if (url.startsWith("http")) Library.visit(view.title ?: url, url)
             onChange()
         }
     }
