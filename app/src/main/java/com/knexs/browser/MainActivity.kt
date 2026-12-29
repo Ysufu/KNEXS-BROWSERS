@@ -5,6 +5,9 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.ViewGroup
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -43,6 +46,17 @@ class MainActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var bar: ProgressBar
     private val buttons = mutableListOf<Button>()
+    private lateinit var root: LinearLayout
+    private lateinit var content: LinearLayout
+    private lateinit var toolbar: LinearLayout
+    private lateinit var box: FrameLayout
+    private lateinit var homeButton: Button
+    private lateinit var searchButton: Button
+    private lateinit var mediaButton: Button
+    private lateinit var tabButton: Button
+    private lateinit var menuButton: Button
+    private val positions = arrayOf("Atas", "Pinggir kiri", "Bawah")
+    private val position: Int get() = prefs.getInt("toolbar", 0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,47 +67,45 @@ class MainActivity : Activity() {
         address = EditText(this).apply {
             hint = "Cari atau ketik URL"
             setSingleLine()
+            textSize = 15f
             imeOptions = EditorInfo.IME_ACTION_GO
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setSelectAllOnFocus(true)
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
+            setPadding(dp(16), 0, dp(16), 0)
             setOnEditorActionListener { _, _, _ -> go(); true }
         }
         bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
 
-        val nav = LinearLayout(this)
-        fun button(label: String, action: () -> Unit) {
-            val b = Button(this, null, android.R.attr.borderlessButtonStyle)
-            b.text = label
-            b.textSize = 20f
-            b.isAllCaps = false
-            b.setPadding(0, b.paddingTop, 0, b.paddingBottom)
-            b.setOnClickListener { action() }
-            nav.addView(b, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            buttons.add(b)
+        fun button(label: String, action: () -> Unit) = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            text = label
+            textSize = 20f
+            isAllCaps = false
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(0, 0, 0, 0)
+            setOnClickListener { action() }
+            buttons.add(this)
         }
-        button("‹") { if (tabs.current.canGoBack()) tabs.current.goBack() }
-        button("›") { if (tabs.current.canGoForward()) tabs.current.goForward() }
-        button("⟳") { if (tabs.current.progress < 100) tabs.current.stopLoading() else tabs.current.reload() }
-        button("⌂") { tabs.load(home) }
-        button("[1]") { showTabs() }
-        button("⇩") { showMedia() }
-        button("⋮") { showMenu() }
+        homeButton = button("⌂") { tabs.load(home) }
+        searchButton = button("⌕") { openSearch() }
+        mediaButton = button("⇩") { showMedia() }
+        tabButton = button("1") { showTabs() }
+        tabButton.textSize = 13f
+        menuButton = button("⋮") { showMenu() }
 
-        val box = FrameLayout(this)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        box = FrameLayout(this)
+        toolbar = LinearLayout(this)
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root = LinearLayout(this).apply {
             setBackgroundColor(0xFF05070A.toInt())
             isFocusableInTouchMode = true
-            addView(address)
-            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, 8))
-            addView(box, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(nav)
         }
         val screen = FrameLayout(this)
         screen.addView(root)
         setContentView(screen)
+        arrange()
 
         tabs = Tabs(this, box, ::refresh)
         applyTheme()
@@ -104,6 +116,87 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun pill(radius: Int, fill: Int, line: Int = 0) = GradientDrawable().apply {
+        cornerRadius = dp(radius).toFloat()
+        setColor(fill)
+        if (line != 0) setStroke(dp(2), line)
+    }
+
+    // susun ulang toolbar sesuai posisi pilihan user
+    private fun arrange() {
+        val side = position == 1
+        listOf(address, bar, homeButton, searchButton, mediaButton, tabButton, menuButton, box, toolbar, content)
+            .forEach { (it.parent as? ViewGroup)?.removeView(it) }
+        root.orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        toolbar.orientation = if (side) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        toolbar.gravity = Gravity.CENTER
+        toolbar.setBackgroundColor(0xFF101419.toInt())
+        toolbar.setPadding(dp(4), dp(6), dp(4), dp(6))
+
+        fun icon(v: View) = toolbar.addView(v, LinearLayout.LayoutParams(dp(44), dp(44)))
+        icon(homeButton)
+        if (side) icon(searchButton)
+        else toolbar.addView(address, LinearLayout.LayoutParams(0, dp(44), 1f))
+        icon(mediaButton)
+        toolbar.addView(tabButton, LinearLayout.LayoutParams(dp(28), dp(28)).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
+        icon(menuButton)
+
+        val progress = LinearLayout.LayoutParams(MATCH_PARENT, dp(3))
+        val page = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
+        if (side) {
+            // mode kiri: kolom URL muncul di atas halaman saat tombol cari ditekan
+            address.visibility = View.GONE
+            content.addView(address, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
+        } else address.visibility = View.VISIBLE
+        if (position == 2) {
+            content.addView(box, page)
+            content.addView(bar, progress)
+        } else {
+            content.addView(bar, progress)
+            content.addView(box, page)
+        }
+
+        val main = if (side) LinearLayout.LayoutParams(0, MATCH_PARENT, 1f) else LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
+        val strip = if (side) LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT) else LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        if (position == 2) {
+            root.addView(content, main)
+            root.addView(toolbar, strip)
+        } else {
+            root.addView(toolbar, strip)
+            root.addView(content, main)
+        }
+    }
+
+    private fun openSearch() {
+        if (address.visibility == View.VISIBLE) return closeSearch()
+        address.visibility = View.VISIBLE
+        address.requestFocus()
+        address.selectAll()
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(address, 0)
+    }
+
+    private fun closeSearch() {
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
+            .hideSoftInputFromWindow(address.windowToken, 0)
+        address.clearFocus()
+        if (position == 1) address.visibility = View.GONE
+    }
+
+    private fun choosePosition() {
+        AlertDialog.Builder(this)
+            .setTitle("Posisi toolbar")
+            .setSingleChoiceItems(positions, position) { dialog, i ->
+                closeSearch()
+                prefs.edit().putInt("toolbar", i).apply()
+                arrange()
+                refresh()
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     private fun go() {
         val t = address.text.toString().trim()
         if (t.isEmpty()) return
@@ -112,8 +205,7 @@ class MainActivity : Activity() {
             '.' in t && ' ' !in t -> "https://$t"
             else -> "https://www.google.com/search?q=" + Uri.encode(t)
         }
-        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager)
-            .hideSoftInputFromWindow(address.windowToken, 0)
+        closeSearch()
         tabs.current.requestFocus()
         tabs.load(url)
     }
@@ -123,16 +215,16 @@ class MainActivity : Activity() {
         if (!address.isFocused) address.setText(w.url?.takeUnless { it.startsWith("file:") } ?: "")
         bar.progress = w.progress
         bar.visibility = if (w.progress < 100) View.VISIBLE else View.INVISIBLE
-        buttons[2].text = if (w.progress < 100) "✕" else "⟳"
-        buttons[4].text = "[${tabs.list.size}]"
+        tabButton.text = "${tabs.list.size}"
         val n = tabs.found(w).size
-        buttons[5].text = if (n > 0) "⇩$n" else "⇩"
+        mediaButton.text = if (n > 0) "⇩$n" else "⇩"
     }
 
     private fun applyTheme() {
         buttons.forEach { it.setTextColor(accent) }
         bar.progressTintList = ColorStateList.valueOf(accent)
-        address.backgroundTintList = ColorStateList.valueOf(accent)
+        address.background = pill(22, 0xFF1C232B.toInt())
+        tabButton.background = pill(6, Color.TRANSPARENT, accent)
     }
 
     private fun showTabs() {
@@ -149,11 +241,15 @@ class MainActivity : Activity() {
 
     private fun showMenu() {
         val intro = prefs.getBoolean("intro", true)
+        val w = tabs.current
         val items = arrayOf(
             "Download", "Bookmark halaman ini", "Daftar bookmark", "Riwayat",
             "Tema: ${themes[themeIndex].first}",
             "Blokir iklan: ${if (Blocker.enabled) "ON" else "OFF"} (${Blocker.count.get()} diblokir)",
-            "Intro: ${if (intro) "ON" else "OFF"}"
+            "Intro: ${if (intro) "ON" else "OFF"}",
+            "Posisi toolbar: ${positions[position]}",
+            if (w.progress < 100) "Berhenti memuat" else "Muat ulang",
+            "Maju"
         )
         AlertDialog.Builder(this).setItems(items) { _, i ->
             when (i) {
@@ -170,7 +266,10 @@ class MainActivity : Activity() {
                     Blocker.enabled = !Blocker.enabled
                     tabs.current.reload()
                 }
-                else -> prefs.edit().putBoolean("intro", !intro).apply()
+                6 -> prefs.edit().putBoolean("intro", !intro).apply()
+                7 -> choosePosition()
+                8 -> if (w.progress < 100) w.stopLoading() else w.reload()
+                else -> if (w.canGoForward()) w.goForward()
             }
         }.show()
     }
@@ -213,7 +312,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (tabs.current.canGoBack()) tabs.current.goBack() else super.onBackPressed()
+        when {
+            position == 1 && address.visibility == View.VISIBLE -> closeSearch()
+            tabs.current.canGoBack() -> tabs.current.goBack()
+            else -> super.onBackPressed()
+        }
     }
 
     override fun onPause() {
