@@ -222,13 +222,24 @@ object Downloader {
                 return
             }
             if (t.parts.isEmpty() || !file.exists()) probe(t)
-            val workers = t.parts.map { p -> thread { part(t, p, file) } }
+            var workers = t.parts.map { p -> thread { part(t, p, file) } }
             var last = t.done
             while (workers.any { it.isAlive }) {
                 Thread.sleep(1000)
                 t.speed = t.done - last
                 last = t.done
                 save()
+            }
+            // server menolak banyak koneksi: ulangi dengan satu koneksi
+            if (t.status == "Jalan" && t.error.isNotEmpty() && t.parts.size > 1) {
+                t.error = ""
+                t.parts = listOf(longArrayOf(0, t.size - 1, 0))
+                workers = t.parts.map { p -> thread { part(t, p, file) } }
+                while (workers.any { it.isAlive }) {
+                    Thread.sleep(1000)
+                    t.speed = t.done - last
+                    last = t.done
+                }
             }
             if (t.status != "Jalan") {
                 if (t !in tasks) file.deleteRecursively()

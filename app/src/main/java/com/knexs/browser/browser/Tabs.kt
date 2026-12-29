@@ -37,7 +37,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
     private var dialog: AlertDialog? = null
 
     private val media = ConcurrentHashMap<WebView, MutableSet<String>>()
-    private val mediaExt = Regex("\\.(mp4|mkv|webm|mov|avi|m4v|mp3|wav|flac|aac|ogg|m4a|opus|m3u8|mpd)$", RegexOption.IGNORE_CASE)
+    private val mediaExt = Regex("\\.(mp4|mkv|webm|mov|avi|m4v|m3u8)$", RegexOption.IGNORE_CASE)
 
     fun found(w: WebView): MutableSet<String> = media.getOrPut(w) { ConcurrentHashMap.newKeySet<String>() }
 
@@ -47,15 +47,20 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         if (!url.startsWith("http")) return toast("Link jenis ini belum bisa diunduh")
         val path = url.substringBefore('?')
         if (path.endsWith(".mpd", true)) return toast("Stream MPD (DASH) belum didukung")
+        val headers = headers(w, url)
+        if (path.endsWith(".m3u8", true)) return quality(url, w.title ?: "video", headers)
+        toast(if (Downloader.add(url, name, headers)) "Masuk antrean: $name" else "Sudah ada di daftar download")
+        askNotification(activity)
+    }
+
+    fun headers(w: WebView, url: String): Map<String, String> {
         val headers = HashMap<String, String>()
         headers["User-Agent"] = w.settings.userAgentString.orEmpty()
         w.url?.takeIf { it.startsWith("http") }?.let { headers["Referer"] = it }
         CookieManager.getInstance().getCookie(url)?.let { headers["Cookie"] = it }
         // header asli dari halaman, supaya server tidak menolak
         requests[url]?.filterKeys { !it.equals("Range", true) }?.let { headers.putAll(it) }
-        if (path.endsWith(".m3u8", true)) return quality(url, w.title ?: "video", headers)
-        askNotification(activity)
-        toast(if (Downloader.add(url, name, headers)) "Masuk antrean: $name" else "Sudah ada di daftar download")
+        return headers
     }
 
     private val requests = ConcurrentHashMap<String, Map<String, String>>()

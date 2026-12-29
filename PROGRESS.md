@@ -57,6 +57,11 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 - Ditambah: HLS tanpa enkripsi (pilih resolusi, gabung audio), header asli request, tolak respons HTML, popup gaya panel bawah (ui/Style.kt)
 - BELUM di-compile/dites. DASH (MPD), siaran langsung, dan stream terenkripsi tidak didukung
 
+## Update v0.6
+- User: logo, intro, toolbar OK; download video masih error di v0.5 (detail error belum diketahui)
+- User: daftar download cukup video saja (tanpa item audio); audio di dalam video tetap digabung
+- Ditambah: core/download/Scanner.kt, fallback 1 koneksi, "Salin detail error", home.html animasi interaktif. Belum di-compile/dites
+
 ## Langkah berikutnya
 1. Build di GitHub Actions, perbaiki error, tes di HP (3 posisi toolbar; download saat app di background; jeda dari notifikasi)
 2. Fase 5B: downloader HLS (M3U8) non-DRM, lalu jadwal dan prioritas

@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.text.InputType
@@ -39,8 +41,12 @@ private fun actions(a: Activity, t: Downloader.Task) {
         "Jeda", "Gagal" -> "Lanjutkan"
         else -> "Jeda"
     }
-    AlertDialog.Builder(a).setTitle(t.name).setItems(arrayOf(first, "Hapus dari daftar")) { _, i ->
+    AlertDialog.Builder(a).setTitle(t.name).setItems(arrayOf(first, "Hapus dari daftar", "Salin detail error")) { _, i ->
         when {
+            i == 2 -> {
+                val info = "${t.name}\n${Uri.parse(t.url).host}${Uri.parse(t.url).path}\n${t.status}: ${t.error}"
+                a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("error", info))
+            }
             i == 1 -> Downloader.remove(t)
             first == "Lanjutkan" -> Downloader.resume(t)
             first == "Jeda" -> Downloader.pause(t)

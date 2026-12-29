@@ -26,6 +26,8 @@ import com.knexs.browser.core.Blocker
 import com.knexs.browser.ui.IntroView
 import com.knexs.browser.core.Library
 import com.knexs.browser.core.download.Downloader
+import com.knexs.browser.core.download.Scanner
+import kotlin.concurrent.thread
 import com.knexs.browser.ui.showDownloads
 import com.knexs.browser.ui.styled
 import android.webkit.URLUtil
@@ -277,7 +279,7 @@ class MainActivity : Activity() {
 
     private fun showMedia() {
         val w = tabs.current
-        val js = "JSON.stringify([...document.querySelectorAll('video,audio,source')]" +
+        val js = "JSON.stringify([...document.querySelectorAll('video,video source')]" +
             ".map(e=>e.currentSrc||e.src).filter(s=>s&&s.startsWith('http')))"
         w.evaluateJavascript(js) { result ->
             runCatching {
@@ -285,16 +287,19 @@ class MainActivity : Activity() {
                 for (i in 0 until a.length()) tabs.found(w).add(a.getString(i))
             }
             val urls = tabs.found(w).toList()
-            val names = urls.map {
-                val file = URLUtil.guessFileName(it, null, null)
-                val kind = if (".m3u8" in it) "STREAM • bisa pilih resolusi" else file.substringAfterLast('.').uppercase()
-                "$file\n$kind • ${Uri.parse(it).host}"
-            }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle(if (urls.isEmpty()) "Belum ada media. Putar videonya dulu." else "Media di halaman ini")
-                .setItems(names) { _, i -> tabs.download(w, urls[i]) }
-                .setPositiveButton("Daftar download") { _, _ -> showDownloads(this) }
-                .styled()
+            val headers = urls.associateWith { tabs.headers(w, it) }
+            Toast.makeText(this, "Memindai video…", Toast.LENGTH_SHORT).show()
+            thread {
+                val videos = Scanner.scan(urls) { headers[it].orEmpty() }
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    AlertDialog.Builder(this)
+                        .setTitle(if (videos.isEmpty()) "Video tidak ditemukan. Putar dulu videonya." else "Video di halaman ini")
+                        .setItems(videos.map { it.label }.toTypedArray()) { _, i -> tabs.download(w, videos[i].url) }
+                        .setPositiveButton("Daftar download") { _, _ -> showDownloads(this) }
+                        .styled()
+                }
+            }
         }
     }
 
