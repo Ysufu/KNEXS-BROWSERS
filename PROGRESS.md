@@ -64,10 +64,13 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 
 ## Update v0.7 (belum di-compile/dites)
 - Download video masih error menurut user; sengaja ditunda ke akhir
-- Fase 6 ditambah (core/Blocker.kt, ui/BlockerDialog.kt); home.html: teks neon, lampu kedip ala horor + tombol matikan
+- Fase 6 ditambah (core/Blocker.kt, ui/BlockerDialog.kt); home.html: teks neon, lampu kedip ala horor
+
+## Update v0.8
+- home.html: lampu neon dua tabung berkedip acak (referensi GIF dari user), tanpa tombol on/off; mati otomatis kalau animasi sistem dimatikan
 
 ## Langkah berikutnya
-1. Build v0.7, perbaiki error compile, tes pemblokir dan halaman awal
+1. Build v0.8, perbaiki error compile, tes pemblokir dan halaman awal
 2. Fase 7: Web Inspector (console, source, elemen, network, storage)
 3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari, Settings)
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
