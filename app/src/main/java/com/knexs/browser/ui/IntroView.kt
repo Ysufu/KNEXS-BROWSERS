@@ -17,15 +17,13 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
-import kotlin.random.Random
 
-/** Intro: partikel tersedot, garis neon, logo tersusun, mata menyala + gelombang, nama terketik. Ketuk untuk lewati. */
+/** Intro: efek tema, garis neon, logo tersusun, mata menyala + gelombang, nama terketik. Ketuk untuk lewati. */
 class IntroView(context: Context, private val accent: Int, private val done: (View) -> Unit) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val measure = PathMeasure()
     private val piece = Path()
     private val arc = RectF()
-    private val dots = List(70) { Triple(Random.nextFloat() * 6.283f, 0.35f + Random.nextFloat(), Random.nextFloat()) }
     private var t = 0f
     private var finished = false
     private val anim = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -85,18 +83,8 @@ class IntroView(context: Context, private val accent: Int, private val done: (Vi
         val reach = hypot(width.toFloat(), height.toFloat()) / 2f
         paint.strokeCap = Paint.Cap.ROUND
 
-        // partikel berputar lalu tersedot ke logo
-        val pull = phase(0f, 0.4f)
-        dots.forEach { (angle, dist, seed) ->
-            val p = ((pull - seed * 0.35f) / 0.65f).coerceIn(0f, 1f)
-            if (p < 1f) {
-                val a = angle + p * 1.8f
-                val r = dist * reach * (1f - p * p)
-                val tail = r + 10f + 90f * p
-                ink(accent, 0.15f + 0.7f * p, 2f + seed * 3f)
-                canvas.drawLine(cx + cos(a) * r, cy + sin(a) * r, cx + cos(a) * tail, cy + sin(a) * tail, paint)
-            }
-        }
+        val theme = context.getSharedPreferences("knexs", Context.MODE_PRIVATE).getInt("theme", 0)
+        introFx(canvas, paint, theme, accent, phase(0f, 0.45f), cx, cy, reach)
 
         // cincin HUD yang berputar
         val ring = phase(0.15f, 0.25f)
@@ -161,7 +149,7 @@ class IntroView(context: Context, private val accent: Int, private val done: (Vi
         canvas.restore()
 
         // nama terketik
-        val name = "KNEXS BROWSER"
+        val name = "KNEXS"
         val typed = (phase(0.6f, 0.22f) * name.length).toInt()
         paint.textAlign = Paint.Align.LEFT
         paint.letterSpacing = 0.25f

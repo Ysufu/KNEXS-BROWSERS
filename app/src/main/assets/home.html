@@ -8,28 +8,58 @@
 <style>#fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1}body{touch-action:none;user-select:none;overflow:hidden}svg{transition:transform .25s;animation:float 4s ease-in-out infinite;filter:drop-shadow(0 0 12px var(--a))}@keyframes float{50%{translate:0 -10px}}</style>
 <script>
 const cv=document.getElementById('fx'),g=cv.getContext('2d'),logo=document.querySelector('svg');
-let W,H,P=[],rings=[],touch=null,turn=0;
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;P=Array.from({length:55},()=>({x:Math.random()*W,y:Math.random()*H,u:Math.random()-.5,v:Math.random()-.5}))}
-onresize=size;size();
+let W,H,T=0,S={},E=[],F,touch=null,turn=0;
+const R=Math.random,TAU=Math.PI*2;
+const line=(...p)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
+const ring=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.stroke()};
+const scale=(x,y,r)=>{g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.fill()};
+const FX={
+// Viper: ular mengejar jari, ketuk = cipratan bisa
+'25c7b7':{init(){S.b=Array.from({length:34},()=>({x:W/2,y:H*.85}))},
+ draw(){const h=S.b[0],t=touch||{x:W/2+Math.sin(T/70)*W*.38,y:H/2+Math.sin(T/43)*H*.36};
+  h.x+=(t.x-h.x)*.07+Math.cos(T/7)*2;h.y+=(t.y-h.y)*.07+Math.sin(T/7)*2;
+  S.b.forEach((p,i)=>{if(i){const a=S.b[i-1],d=Math.hypot(p.x-a.x,p.y-a.y);if(d>11){p.x=a.x+(p.x-a.x)*11/d;p.y=a.y+(p.y-a.y)*11/d}}g.globalAlpha=.75-i/50;scale(p.x,p.y,12-i*.28)});
+  for(const e of E){const a=1-e.l;for(let k=0;k<9;k++){g.globalAlpha=e.l;scale(e.x+Math.cos(k*.7)*a*90,e.y+Math.sin(k*.7)*a*90+a*a*70,5*e.l)}}}},
+// Matrix: hujan kode, sentuh = dekripsi, ketuk = gelombang
+'00ff88':{init(){S.c=Array.from({length:Math.ceil(W/18)},()=>({y:R()*H,v:1.5+R()*3}))},
+ draw(){g.font='14px monospace';S.c.forEach((c,i)=>{c.y+=c.v;if(c.y>H+170)c.y=-R()*200;
+  for(let k=0;k<11;k++){const x=i*18,y=c.y-k*15,near=touch&&Math.hypot(x-touch.x,y-touch.y)<80,hit=E.some(e=>Math.abs(Math.hypot(x-e.x,y-e.y)-(1-e.l)*260)<18);
+   g.fillStyle=near||hit?'#fff':F.c;g.globalAlpha=near||hit?1:.6-k*.055;
+   g.fillText(near?'KNEXS'[(i+k)%5]:String.fromCharCode(0x30a0+((i*7+k*13+(T>>4))%90)),x,y)}})}},
+// Cyber: arus listrik di jalur sirkuit
+'00c8ff':{init(){S.p=[]},
+ spark(x,y,n){for(let k=0;k<n;k++)S.p.push({x:Math.round(x/36)*36,y:Math.round(y/36)*36,d:k%4,l:1})},
+ tap(x,y){this.spark(x,y,10)},
+ draw(){g.globalAlpha=.18;for(let x=0;x<=W;x+=36)for(let y=0;y<=H;y+=36)g.fillRect(x-1,y-1,2,2);
+  if(T%25==0)this.spark(R()*W,R()*H,2);if(touch&&T%6==0)this.spark(touch.x,touch.y,2);
+  S.p=S.p.filter(p=>(p.l-=.012)>0);
+  for(const p of S.p){if(p.x%36==0&&p.y%36==0&&R()<.4)p.d=(p.d+(R()<.5?1:3))%4;
+   const x=p.x,y=p.y;p.x+=[4,0,-4,0][p.d];p.y+=[0,4,0,-4][p.d];g.globalAlpha=p.l;g.lineWidth=2;line(x-(p.x-x)*6,y-(p.y-y)*6,p.x,p.y);g.fillRect(p.x-2,p.y-2,4,4)}}},
+// Crimson: geser = tebasan, ketuk = layar retak
+'ff3355':{init(){S.t=[];S.m=Array.from({length:30},()=>({x:R()*W,y:R()*H,v:.4+R()}))},
+ tap(x,y){E[E.length-1].a=Array.from({length:7},(_,k)=>{const a=k*.9+R()*.5,p=[x,y];let r=0;for(let j=0;j<4;j++){r+=15+R()*30;p.push(x+Math.cos(a+R()*.4-.2)*r,y+Math.sin(a+R()*.4-.2)*r)}return p})},
+ draw(){for(const m of S.m){m.y-=m.v;if(m.y<0)m.y=H;g.globalAlpha=m.y/H*.7;g.fillRect(m.x+Math.sin((T+m.x)/30)*8,m.y,2,5)}
+  if(touch)S.t.push({x:touch.x,y:touch.y});if(S.t.length>12||!touch)S.t.shift();
+  S.t.forEach((p,i)=>{const q=S.t[i+1];if(q){g.globalAlpha=i/12;g.lineWidth=i;line(p.x,p.y,q.x,q.y)}});
+  g.lineWidth=1.5;for(const e of E){g.globalAlpha=e.l;(e.a||[]).forEach(p=>line(...p))}}},
+// Tactical: radar, ketuk = kunci target
+'ffd000':{init(){S.b=Array.from({length:14},()=>({x:R()*W,y:R()*H}))},
+ draw(){const x=W/2,y=H/2,r=Math.hypot(x,y),a=(T/60)%TAU;g.globalAlpha=.15;for(let k=70;k<r;k+=70)ring(x,y,k);line(0,y,W,y);line(x,0,x,H);
+  for(let k=0;k<20;k++){g.globalAlpha=.3-k*.015;g.lineWidth=4;line(x,y,x+Math.cos(a-k*.025)*r,y+Math.sin(a-k*.025)*r)}
+  for(const b of S.b){g.globalAlpha=Math.max(0,1-((a-Math.atan2(b.y-y,b.x-x)+TAU*2)%TAU)/2.5);scale(b.x,b.y,4)}
+  g.lineWidth=2;g.font='11px monospace';for(const e of [...E,...(touch?[{...touch,l:1}]:[])]){const s=18+e.l*e.l*30;g.globalAlpha=Math.min(1,e.l*2);
+   for(const [i,j] of [[-1,-1],[1,-1],[-1,1],[1,1]])line(e.x+i*s,e.y+j*s/2,e.x+i*s,e.y+j*s,e.x+i*s/2,e.y+j*s);
+   ring(e.x,e.y,3);g.fillText('TARGET '+(e.x|0)+':'+(e.y|0),e.x+s+4,e.y)}}}
+};
+function pick(){let k=location.hash.slice(1).toLowerCase();if(!FX[k])k='25c7b7';F=FX[k];F.c='#'+k;S={};E=[];F.init()}
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;pick()}
+onresize=size;addEventListener('hashchange',pick);size();
 function aim(e){touch={x:e.clientX,y:e.clientY};logo.style.transform=`perspective(500px) rotateY(${(e.clientX/W-.5)*40+turn}deg) rotateX(${(.5-e.clientY/H)*30}deg)`}
-onpointerdown=e=>{aim(e);rings.push({x:e.clientX,y:e.clientY,r:0});for(const p of P){const dx=p.x-e.clientX,dy=p.y-e.clientY,d=Math.hypot(dx,dy)||1;if(d<160){p.u+=dx/d*5;p.v+=dy/d*5}}};
+onpointerdown=e=>{aim(e);E.push({x:e.clientX,y:e.clientY,l:1});F.tap&&F.tap(e.clientX,e.clientY)};
 onpointermove=aim;
 onpointerup=onpointercancel=()=>{touch=null;logo.style.transform=`rotateY(${turn}deg)`};
 logo.onclick=()=>{turn+=360;logo.style.transition='transform .8s';logo.style.transform=`rotateY(${turn}deg)`;setTimeout(()=>logo.style.transition='transform .25s',800)};
-function frame(){
-  const c=getComputedStyle(document.documentElement).getPropertyValue('--a');
-  g.clearRect(0,0,W,H);g.fillStyle=g.strokeStyle=c;
-  P.forEach((p,i)=>{
-    if(touch){p.u+=(touch.x-p.x)*.0004;p.v+=(touch.y-p.y)*.0004}
-    p.u*=.985;p.v*=.985;if(Math.hypot(p.u,p.v)<.3){p.u+=(Math.random()-.5)*.2;p.v+=(Math.random()-.5)*.2}
-    p.x=(p.x+p.u+W)%W;p.y=(p.y+p.v+H)%H;
-    g.globalAlpha=.7;g.fillRect(p.x,p.y,2,2);
-    for(let j=i+1;j<P.length;j++){const q=P[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<90){g.globalAlpha=(1-d/90)*.35;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}}
-  });
-  rings=rings.filter(r=>r.r<180);
-  for(const r of rings){r.r+=5;g.globalAlpha=1-r.r/180;g.beginPath();g.arc(r.x,r.y,r.r,0,7);g.stroke()}
-  requestAnimationFrame(frame)
-}
+function frame(){T++;g.clearRect(0,0,W,H);g.fillStyle=g.strokeStyle=F.c;g.lineWidth=1;E=E.filter(e=>(e.l-=.022)>0);F.draw();requestAnimationFrame(frame)}
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)frame();
 </script>
 

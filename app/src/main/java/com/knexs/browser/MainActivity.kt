@@ -31,6 +31,7 @@ import kotlin.concurrent.thread
 import com.knexs.browser.ui.showDownloads
 import com.knexs.browser.ui.styled
 import com.knexs.browser.ui.showBlocker
+import com.knexs.browser.ui.showInspector
 import android.webkit.URLUtil
 import android.widget.Toast
 import org.json.JSONArray
@@ -253,7 +254,8 @@ class MainActivity : Activity() {
             "Intro: ${if (intro) "ON" else "OFF"}",
             "Posisi toolbar: ${positions[position]}",
             if (w.progress < 100) "Berhenti memuat" else "Muat ulang",
-            "Maju"
+            "Maju",
+            "Inspector"
         )
         AlertDialog.Builder(this).setItems(items) { _, i ->
             when (i) {
@@ -270,7 +272,8 @@ class MainActivity : Activity() {
                 6 -> prefs.edit().putBoolean("intro", !intro).apply()
                 7 -> choosePosition()
                 8 -> if (w.progress < 100) w.stopLoading() else w.reload()
-                else -> if (w.canGoForward()) w.goForward()
+                9 -> if (w.canGoForward()) w.goForward()
+                else -> showInspector(this, w)
             }
         }.styled()
     }

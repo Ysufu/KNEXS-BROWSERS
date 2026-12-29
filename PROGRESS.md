@@ -1,4 +1,4 @@
-# KNEXS BROWSER — PROGRESS
+# KNEXS — PROGRESS
 
 Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 "Baca PROGRESS.md, lalu lanjutkan dari bagian Langkah berikutnya."
@@ -72,8 +72,13 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 ## Update v0.9
 - Kedip di home.html satu per satu dengan urutan acak (lampu, logo, teks)
 
+## Update v0.10 (belum di-compile/dites)
+- Nama app: KNEXS (package tetap)
+- Efek per tema di home.html dan intro (ui/IntroFx.kt): ular, hujan kode, sirkuit, tebasan/retak, radar
+- Fase 7 sebagian: ui/Inspector.kt (source, network, storage). Belum: console, edit DOM/CSS
+
 ## Langkah berikutnya
-1. Build v0.9, perbaiki error compile, tes pemblokir dan halaman awal
-2. Fase 7: Web Inspector (console, source, elemen, network, storage)
+1. Build v0.10, perbaiki error compile, tes pemblokir dan halaman awal
+2. Sisa Fase 7: console dan elemen DOM/CSS
 3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari, Settings)
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
