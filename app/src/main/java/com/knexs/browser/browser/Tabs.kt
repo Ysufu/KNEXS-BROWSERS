@@ -17,6 +17,7 @@ import android.widget.Toast
 import com.knexs.browser.core.Blocker
 import com.knexs.browser.core.Library
 import com.knexs.browser.core.download.Downloader
+import com.knexs.browser.ui.askNotification
 import android.webkit.CookieManager
 import android.webkit.URLUtil
 import java.util.concurrent.ConcurrentHashMap
@@ -47,6 +48,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         headers["User-Agent"] = w.settings.userAgentString.orEmpty()
         w.url?.takeIf { it.startsWith("http") }?.let { headers["Referer"] = it }
         CookieManager.getInstance().getCookie(url)?.let { headers["Cookie"] = it }
+        askNotification(activity)
         toast(if (Downloader.add(url, name, headers)) "Masuk antrean: $name" else "Sudah ada di daftar download")
     }
 

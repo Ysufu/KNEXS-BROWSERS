@@ -2,6 +2,9 @@ package com.knexs.browser.core.download
 
 import android.content.ContentValues
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import org.json.JSONArray
@@ -28,14 +31,67 @@ object Downloader {
     }
 
     val tasks = CopyOnWriteArrayList<Task>()
-    private const val CONNECTIONS = 4
-    private const val MAX_ACTIVE = 2
     private lateinit var app: Context
+    private var nextFree = 0L
+
+    private val prefs get() = app.getSharedPreferences("download", Context.MODE_PRIVATE)
+    var connections: Int
+        get() = prefs.getInt("connections", 4)
+        set(v) = prefs.edit().putInt("connections", v).apply()
+    var maxActive: Int
+        get() = prefs.getInt("maxActive", 2)
+        set(v) {
+            prefs.edit().putInt("maxActive", v).apply()
+            pump()
+        }
+    var limitKb: Int // 0 = tanpa batas
+        get() = prefs.getInt("limitKb", 0)
+        set(v) = prefs.edit().putInt("limitKb", v).apply()
+    var wifiOnly: Boolean
+        get() = prefs.getBoolean("wifiOnly", false)
+        set(v) {
+            prefs.edit().putBoolean("wifiOnly", v).apply()
+            enforceNetwork()
+        }
+
+    private val network get() = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    fun allowed(): Boolean = !wifiOnly || !network.isActiveNetworkMetered
+
+    private fun enforceNetwork() {
+        if (allowed()) pump()
+        else tasks.filter { it.status == "Jalan" }.forEach { it.status = "Antre" }
+    }
+
+    fun pauseAll() {
+        tasks.filter { it.status == "Jalan" || it.status == "Antre" }.forEach { it.status = "Jeda" }
+        save()
+    }
+
+    fun resumeAll() {
+        tasks.filter { it.status == "Jeda" || it.status == "Gagal" }.forEach { it.status = "Antre" }
+        pump()
+    }
+
+    // batas kecepatan dipakai bersama semua koneksi
+    private fun throttle(bytes: Int) {
+        val limit = limitKb * 1024L
+        if (limit <= 0) return
+        val wait = synchronized(this) {
+            val now = System.currentTimeMillis()
+            nextFree = maxOf(nextFree, now) + bytes * 1000L / limit
+            nextFree - now
+        }
+        if (wait > 0) Thread.sleep(wait)
+    }
 
     fun init(c: Context) {
         if (::app.isInitialized) return
         app = c.applicationContext
         load()
+        network.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) = enforceNetwork()
+        })
     }
 
     fun add(url: String, name: String, headers: Map<String, String>): Boolean {
@@ -66,10 +122,12 @@ object Downloader {
 
     @Synchronized
     private fun pump() {
-        while (tasks.count { it.busy } < MAX_ACTIVE) {
+        if (!allowed()) return
+        while (tasks.count { it.busy } < maxActive) {
             val t = tasks.lastOrNull { it.status == "Antre" && !it.busy } ?: break
             t.busy = true
             t.status = "Jalan"
+            DownloadService.start(app)
             thread {
                 work(t)
                 t.busy = false
@@ -97,7 +155,7 @@ object Downloader {
                 c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1L else -1L
             t.size = total
             t.parts = if (total > 0) {
-                val n = if (total < 1_000_000) 1 else CONNECTIONS
+                val n = if (total < 1_000_000) 1 else connections
                 val step = total / n
                 List(n) { longArrayOf(it * step, if (it == n - 1) total - 1 else (it + 1) * step - 1, 0) }
             } else listOf(longArrayOf(0, -1, 0))
@@ -128,6 +186,7 @@ object Downloader {
                             if (n < 0) break
                             out.write(buffer, 0, n)
                             p[2] += n.toLong()
+                            throttle(n)
                         }
                         if (!ranged) out.setLength(p[2])
                     }
@@ -161,9 +220,13 @@ object Downloader {
             check(t.size < 0 || t.done == t.size) { "Ukuran file tidak cocok" }
             publish(t, file)
             t.status = "Selesai"
+            DownloadService.result(app, "Download selesai", t.name)
         } catch (e: Exception) {
             t.error = e.message ?: "Gagal"
-            if (t.status == "Jalan") t.status = "Gagal"
+            if (t.status == "Jalan") {
+                t.status = "Gagal"
+                DownloadService.result(app, "Download gagal", t.name)
+            }
         } finally {
             t.speed = 0
         }

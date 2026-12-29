@@ -1,0 +1,58 @@
+# KNEXS BROWSER — PROGRESS
+
+Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
+"Baca PROGRESS.md, lalu lanjutkan dari bagian Langkah berikutnya."
+
+## Identitas
+- Browser Android asli (bukan prototipe UI), Kotlin + Android WebView, package com.knexs.browser
+- Tagline: "BROWSE BEYOND BOUNDARIES."
+- minSdk 29, target/compile 34, tanpa library eksternal (View biasa, bukan Compose)
+- Build lewat GitHub Actions (.github/workflows/build.yml), hosts.txt diunduh saat build
+
+## Aturan kerja
+- Bertahap per fase, jangan generate semua sekaligus
+- Tanpa tombol/fitur palsu; jujur soal yang belum jalan atau belum dites
+- Modular (engine, UI, downloader, blocker terpisah); jangan rewrite yang sudah jalan tanpa alasan
+- Tanpa secret/API key di kode
+- Spek awal minta skill "unslop", "huminize", "stop slop": file-nya tidak ada di repo
+- Balasan ke user pakai bahasa Indonesia santai
+
+## Keputusan UI
+- Logo ular (ui/Viper.kt): di dalam app seluruhnya ikut warna tema; ikon launcher putih/abu/hitam
+- Tema: Viper Teal, Matrix Green, Cyber Blue, Crimson Red, Tactical Yellow (Custom belum)
+- Toolbar satu baris ala Chrome; posisi bisa Atas / Pinggir kiri / Bawah
+- Gaya teknologi/cybersecurity, hindari tampilan generik AI
+
+## Peta kode (app/src/main/java/com/knexs/browser)
+- MainActivity.kt: toolbar, menu, tema, tab/bookmark/riwayat/media dialog
+- browser/Tabs.kt: WebView, multi-tab, penahan popup/redirect, deteksi media
+- core/Blocker.kt, core/Library.kt: blokir domain; bookmark + riwayat
+- core/download/Downloader.kt: engine download; DownloadService.kt: foreground service + notifikasi
+- ui/DownloadsDialog.kt, ui/IntroView.kt, ui/Viper.kt
+- assets/home.html
+
+## Spesifikasi ringkas per fase dan status
+1. Inspeksi project — selesai
+2. Fondasi, design system, tema, intro — sebagian. Kurang: tema custom; atur partikel/glow/shadow/level animasi/durasi intro
+3. Browser inti (WebView, URL, navigasi, tab, homepage, guest) — sebagian besar. Kurang: tab switcher yang bagus, homepage/shortcut custom, halaman error, deteksi offline
+4. Fitur lokal — sebagian. Kurang: incognito, tab baru ditutup, pilihan mesin pencari, mode desktop, find in page, reader mode, translate, share/copy URL, QR, izin situs, toggle JS per situs, cookie, hapus data, fullscreen video, halaman Settings
+5. Download manager ala 1DM (fitur utama) — SEDANG JALAN
+   - Sudah: multi-koneksi Range + fallback, jeda/lanjut, antrean, retry, kategori folder, deteksi media dasar
+   - Sudah (terbaru): foreground service, notifikasi, batch URL, jeda/lanjut semua, atur koneksi/unduhan bersamaan/limit kecepatan, hanya Wi-Fi
+   - Belum: M3U8/MPD (dengan pilihan kualitas), jadwal, prioritas, folder tujuan custom, konfirmasi timpa, cek integritas, monitor clipboard (opsional, harus izin), info MIME/ukuran di media scanner, halaman download per bagian (aktif/antre/selesai/gagal)
+   - Dilarang: bypass DRM, login, paywall, atau stream yang dilindungi
+6. Ad blocker — dasar. Kurang: allowlist/blocklist per situs, filter list custom, cosmetic filter, statistik, simpan status ON/OFF
+7. Web Inspector: DOM/CSS, console, network, storage, view source — belum
+8. Tes jaringan: download/upload, ping, jitter, DNS, IP publik (manual, tidak di background) — belum
+9. Security Center: HTTPS/sertifikat, mixed content, izin, privacy dashboard — belum
+10. Akun KNEXS opsional (guest mode penuh, sync per kategori, hapus akun); butuh backend, jangan dipalsukan — belum
+11. Player gambar/video/audio, screenshot, QR scanner, user-agent, DNS/proxy, import/export — belum
+12. Testing, performa, rilis — belum
+
+## Status verifikasi
+- Perubahan logo, intro, toolbar, dan download service BELUM di-compile atau dites di HP
+
+## Langkah berikutnya
+1. Build di GitHub Actions, perbaiki error, tes di HP (3 posisi toolbar; download saat app di background; jeda dari notifikasi)
+2. Fase 5B: downloader HLS (M3U8) non-DRM, lalu jadwal dan prioritas
+3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari, Settings)
