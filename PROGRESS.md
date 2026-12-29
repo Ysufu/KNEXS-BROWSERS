@@ -95,6 +95,13 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 - Bahasa: Strings.kt, default English. BARU mencakup toolbar + menu + Settings. Dialog lain (Download, Pemblokir iklan, Bookmark/Riwayat list, Inspector, HackBar) masih bahasa Indonesia saja, belum ikut setting bahasa
 - Tools baru: Translate halaman (ui/Translate.kt) — suntik widget Website Translator Google tanpa API key, pilih bahasa tujuan atau isi kode sendiri. Butuh internet; situs dengan CSP ketat bisa menolak widgetnya
 
+## Update v0.15 (belum di-compile/dites)
+- Beranda (home.html) sekarang ada isi di bawah logo, bisa di-scroll:
+  - **Riwayat**: baris logo situs yang pernah dibuka (favicon asli situs ditangkap pas pertama kali kebuka lewat onReceivedIcon, disimpan kecil & lokal — bukan dari layanan luar), cuma logo bulat, tanpa judul/URL kayak diminta. Situs yang belum sempat ke-capture logonya tampil huruf awal domainnya
+  - **Trending**: daftar judul berita, ambil dari RSS Google News sesuai bahasa+wilayah HP (tanpa API key, core/Trending.kt). Kalau gagal/nggak ada internet, bagian ini cuma nggak nongol (nggak nge-crash)
+  - **Data terpakai**: perkiraan rx/tx byte aplikasi dari TrafficStats, sejak HP terakhir restart (bukan sejak install, device-dependant, ada yang nggak dukung baca ini)
+- Struktur home.html dirapikan: logo+search dibungkus `.hero` biar bagian baru di bawahnya bisa discroll (sebelumnya seluruh body overflow:hidden)
+
 ## Langkah berikutnya
 1. Build v0.13, perbaiki error compile, tes pemblokir dan halaman awal
 2. Sisa Fase 7: console dan elemen DOM/CSS
@@ -112,4 +119,4 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
   - SettingsView.kt: pakai Strings.lang(a) tapi lupa import com.knexs.browser.Strings (sudah ditambah)
 
 ## Langkah berikutnya
-1. Build v0.14, tes semua menu (terutama Settings, Translate, dan Inspector yang belum pernah jalan)
+1. Build v0.15, tes semua menu (Settings, Translate, Inspector belum pernah jalan) + beranda baru (riwayat/trending/data terpakai)

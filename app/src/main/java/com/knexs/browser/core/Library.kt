@@ -35,4 +35,20 @@ object Library {
     }
 
     fun clearHistory() = save("history", emptyList())
+
+    // Logo (favicon) per situs, buat ditampilkan di beranda. Disimpan base64 kecil, ikut dipangkas mengikuti riwayat.
+    fun saveFavicon(host: String, base64: String) {
+        val keep = items("history").mapNotNull { (_, u) -> runCatching { java.net.URI(u).host }.getOrNull() }.toMutableSet()
+        keep.add(host)
+        val old = JSONObject(p.getString("favicons", "{}")!!)
+        val fresh = JSONObject()
+        for (h in keep) if (old.has(h)) fresh.put(h, old.getString(h))
+        fresh.put(host, base64)
+        p.edit().putString("favicons", fresh.toString()).apply()
+    }
+
+    fun favicon(host: String): String? {
+        val obj = JSONObject(p.getString("favicons", "{}")!!)
+        return if (obj.has(host)) obj.getString(host) else null
+    }
 }

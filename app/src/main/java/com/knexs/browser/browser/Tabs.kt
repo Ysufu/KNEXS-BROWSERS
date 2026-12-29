@@ -16,15 +16,19 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import com.knexs.browser.core.Blocker
 import com.knexs.browser.core.Library
+import com.knexs.browser.core.Trending
 import com.knexs.browser.core.download.Downloader
 import com.knexs.browser.ui.askNotification
 import android.webkit.CookieManager
 import android.webkit.URLUtil
 import java.util.concurrent.ConcurrentHashMap
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import kotlin.concurrent.thread
 import com.knexs.browser.core.download.Hls
 import com.knexs.browser.ui.styled
+import org.json.JSONArray
+import org.json.JSONObject
 
 class Tabs(private val activity: Activity, private val box: FrameLayout, private val onChange: () -> Unit) {
     val list = mutableListOf<WebView>()
@@ -117,6 +121,30 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         if (list.isEmpty()) add(home) else select(minOf(index, list.lastIndex))
     }
 
+    // Data buat beranda: riwayat (logo situs saja, maks 12 situs unik terbaru), trending, dan data terpakai sejak HP aktif.
+    private fun homeData(): String {
+        val seen = LinkedHashSet<String>()
+        val hist = JSONArray()
+        for ((_, url) in Library.items("history")) {
+            val host = runCatching { Uri.parse(url).host.orEmpty() }.getOrDefault("")
+            if (host.isBlank() || !seen.add(host)) continue
+            hist.put(JSONObject().put("host", host).put("url", url).put("icon", Library.favicon(host)))
+            if (seen.size >= 12) break
+        }
+        val trend = JSONArray()
+        Trending.items.forEach { (title, link) -> trend.put(JSONObject().put("title", title).put("link", link)) }
+        val uid = android.os.Process.myUid()
+        val rx = android.net.TrafficStats.getUidRxBytes(uid).let { if (it < 0) 0L else it }
+        val tx = android.net.TrafficStats.getUidTxBytes(uid).let { if (it < 0) 0L else it }
+        return JSONObject().put("history", hist).put("trending", trend).put("rx", rx).put("tx", tx).toString()
+    }
+
+    /** Suntik ulang data beranda (riwayat/trending/data terpakai) kalau tab aktif lagi nampilin home.html. */
+    fun refreshHome() {
+        val w = current
+        if (w.url?.contains("home.html") == true) w.evaluateJavascript("window.initHome && window.initHome(${homeData()})", null)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun create(): WebView = WebView(activity).apply {
         settings.javaScriptEnabled = true
@@ -193,6 +221,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
             trusted.remove(view)
             if (url.startsWith("http") && Blocker.active(sites[view])) view.evaluateJavascript(Blocker.COSMETIC, null)
             if (url.startsWith("http")) Library.visit(view.title ?: url, url)
+            if (url.contains("home.html")) view.evaluateJavascript("window.initHome && window.initHome(${homeData()})", null)
             onChange()
         }
     }
@@ -200,6 +229,20 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
     private val chrome: WebChromeClient = object : WebChromeClient() {
         override fun onProgressChanged(view: WebView, newProgress: Int) {
             onChange()
+        }
+
+        // logo situs buat ditampilkan di riwayat beranda; disimpan kecil (48x48) biar hemat
+        override fun onReceivedIcon(view: WebView, icon: Bitmap) {
+            val host = sites[view]
+            if (host.isNullOrBlank()) return
+            thread {
+                runCatching {
+                    val scaled = Bitmap.createScaledBitmap(icon, 48, 48, true)
+                    val out = ByteArrayOutputStream()
+                    scaled.compress(Bitmap.CompressFormat.PNG, 90, out)
+                    Library.saveFavicon(host, android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP))
+                }
+            }
         }
 
         // popup ditolak; hanya link yang benar-benar diklik dibuka di tab baru
