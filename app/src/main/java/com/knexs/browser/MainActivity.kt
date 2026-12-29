@@ -33,6 +33,9 @@ import com.knexs.browser.ui.styled
 import com.knexs.browser.ui.showBlocker
 import com.knexs.browser.ui.showInspector
 import com.knexs.browser.ui.showHackBar
+import com.knexs.browser.ui.showSettings
+import com.knexs.browser.ui.translatePage
+import com.knexs.browser.t
 import android.webkit.URLUtil
 import android.widget.Toast
 import org.json.JSONArray
@@ -61,7 +64,6 @@ class MainActivity : Activity() {
     private lateinit var mediaButton: Button
     private lateinit var tabButton: Button
     private lateinit var menuButton: Button
-    private val positions = arrayOf("Atas", "Pinggir kiri", "Bawah")
     private val position: Int get() = prefs.getInt("toolbar", 0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +73,7 @@ class MainActivity : Activity() {
         Downloader.init(applicationContext)
 
         address = EditText(this).apply {
-            hint = "Cari atau ketik URL"
+            hint = t(this, "search_hint")
             setSingleLine()
             textSize = 15f
             imeOptions = EditorInfo.IME_ACTION_GO
@@ -190,19 +192,6 @@ class MainActivity : Activity() {
         if (position == 1) address.visibility = View.GONE
     }
 
-    private fun choosePosition() {
-        AlertDialog.Builder(this)
-            .setTitle("Posisi toolbar")
-            .setSingleChoiceItems(positions, position) { dialog, i ->
-                closeSearch()
-                prefs.edit().putInt("toolbar", i).apply()
-                arrange()
-                refresh()
-                dialog.dismiss()
-            }
-            .styled()
-    }
-
     private fun go() {
         val t = address.text.toString().trim()
         if (t.isEmpty()) return
@@ -238,45 +227,50 @@ class MainActivity : Activity() {
             (if (i == tabs.index) "● " else "") + (w.title ?: "Tab ${i + 1}")
         }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Tab")
+            .setTitle(t(this, "tabs_title"))
             .setItems(items) { _, i -> tabs.select(i) }
-            .setPositiveButton("Tab baru") { _, _ -> tabs.add(home) }
-            .setNegativeButton("Tutup tab aktif") { _, _ -> tabs.close(home) }
+            .setPositiveButton(t(this, "tabs_new")) { _, _ -> tabs.add(home) }
+            .setNegativeButton(t(this, "tabs_close")) { _, _ -> tabs.close(home) }
             .styled()
     }
 
     private fun showMenu() {
-        val intro = prefs.getBoolean("intro", true)
         val w = tabs.current
         val items = arrayOf(
-            "Download", "Bookmark halaman ini", "Daftar bookmark", "Riwayat",
-            "Tema: ${themes[themeIndex].first}",
-            "Pemblokir iklan (${Blocker.ads.get() + Blocker.trackers.get()} diblokir)",
-            "Intro: ${if (intro) "ON" else "OFF"}",
-            "Posisi toolbar: ${positions[position]}",
-            if (w.progress < 100) "Berhenti memuat" else "Muat ulang",
-            "Maju",
-            "Inspector",
-            "HackBar"
+            t(this, "menu_download"),
+            t(this, "menu_bookmark_add"),
+            t(this, "menu_bookmark_list"),
+            t(this, "menu_history"),
+            t(this, "menu_blocker").format(Blocker.ads.get() + Blocker.trackers.get()),
+            if (w.progress < 100) t(this, "menu_stop") else t(this, "menu_reload"),
+            t(this, "menu_forward"),
+            t(this, "menu_inspector"),
+            t(this, "menu_hackbar"),
+            t(this, "menu_translate"),
+            t(this, "menu_settings")
         )
         AlertDialog.Builder(this).setItems(items) { _, i ->
             when (i) {
                 0 -> showDownloads(this)
                 1 -> bookmarkPage()
-                2 -> showList("Bookmark", "bookmarks")
-                3 -> showList("Riwayat", "history")
-                4 -> {
-                    prefs.edit().putInt("theme", (themeIndex + 1) % themes.size).apply()
-                    applyTheme()
-                    if (tabs.current.url?.startsWith("file:") == true) tabs.load(home)
-                }
-                5 -> showBlocker(this, w.url) { w.reload() }
-                6 -> prefs.edit().putBoolean("intro", !intro).apply()
-                7 -> choosePosition()
-                8 -> if (w.progress < 100) w.stopLoading() else w.reload()
-                9 -> if (w.canGoForward()) w.goForward()
-                10 -> showInspector(this, w)
-                else -> showHackBar(this, w)
+                2 -> showList(t(this, "menu_bookmark_list"), "bookmarks")
+                3 -> showList(t(this, "menu_history"), "history")
+                4 -> showBlocker(this, w.url) { w.reload() }
+                5 -> if (w.progress < 100) w.stopLoading() else w.reload()
+                6 -> if (w.canGoForward()) w.goForward()
+                7 -> showInspector(this, w)
+                8 -> showHackBar(this, w)
+                9 -> translatePage(this, w)
+                else -> showSettings(
+                    this, themes.map { it.first }, "v0.13",
+                    onThemeChanged = {
+                        applyTheme()
+                        if (tabs.current.url?.startsWith("file:") == true) tabs.load(home)
+                    },
+                    onPositionChanged = { closeSearch(); arrange(); refresh() },
+                    onIntroChanged = {},
+                    onLanguageChanged = {}
+                )
             }
         }.styled()
     }

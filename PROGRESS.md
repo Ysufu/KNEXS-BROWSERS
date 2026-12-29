@@ -89,8 +89,15 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
   - Params: lihat dan ubah parameter query URL aktif, atau tambah parameter baru, lalu muat ulang
   - Catatan: buat tes situs sendiri / yang ada izinnya
 
+## Update v0.13 (belum di-compile/dites)
+- Menu titik 3 dirapikan ala Chrome: isinya cuma tools (Download, Bookmark, Riwayat, Pemblokir iklan, Reload/Maju, Inspector, HackBar, Translate), paling bawah ada "⚙ Settings"
+- Settings sekarang layar penuh (ui/SettingsView.kt), bukan popup: Tampilan (Tema, Posisi toolbar, Intro), Bahasa (English/Indonesia), Tentang (Versi, Lisensi)
+- Bahasa: Strings.kt, default English. BARU mencakup toolbar + menu + Settings. Dialog lain (Download, Pemblokir iklan, Bookmark/Riwayat list, Inspector, HackBar) masih bahasa Indonesia saja, belum ikut setting bahasa
+- Tools baru: Translate halaman (ui/Translate.kt) — suntik widget Website Translator Google tanpa API key, pilih bahasa tujuan atau isi kode sendiri. Butuh internet; situs dengan CSP ketat bisa menolak widgetnya
+
 ## Langkah berikutnya
-1. Build v0.12, perbaiki error compile, tes pemblokir dan halaman awal
+1. Build v0.13, perbaiki error compile, tes pemblokir dan halaman awal
 2. Sisa Fase 7: console dan elemen DOM/CSS
-3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari, Settings)
+3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari)
+4. Perluas Strings.kt ke dialog lain (Download, Pemblokir iklan, Inspector, HackBar) biar ikut bahasa
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
