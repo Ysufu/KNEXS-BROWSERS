@@ -72,8 +72,8 @@ class MainActivity : Activity() {
         Library.init(applicationContext)
         Downloader.init(applicationContext)
 
-        address = EditText(this).apply {
-            hint = t(this, "search_hint")
+        address = EditText(this@MainActivity).apply {
+            hint = t(this@MainActivity, "search_hint")
             setSingleLine()
             textSize = 15f
             imeOptions = EditorInfo.IME_ACTION_GO

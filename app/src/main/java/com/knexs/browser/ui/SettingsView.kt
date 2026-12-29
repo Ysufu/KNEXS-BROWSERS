@@ -13,6 +13,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.knexs.browser.Strings
 import com.knexs.browser.t
 
 /**
