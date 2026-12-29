@@ -1,0 +1,63 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8">
+<style>
+:root{--a:#25c7b7}*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#0b0f14;color:#cfd8e3;font:12px/1.6 monospace}
+nav{display:flex;overflow-x:auto;border-bottom:1px solid #26303b;flex:none}
+button{background:none;border:0;border-bottom:2px solid transparent;color:inherit;font:inherit;padding:12px 11px}
+button.on{color:var(--a);border-color:var(--a)}
+main{flex:1;overflow:auto;padding:8px}
+details>div,details>details{margin-left:13px}summary{white-space:nowrap}
+.f{padding:3px 0 3px 13px;color:var(--a);white-space:nowrap}
+.t{color:var(--a)}.k{color:#c9a0ff}.v{color:#e8c07d}
+pre{margin:0;counter-reset:n;font:inherit}pre span{display:block;white-space:pre;counter-increment:n}
+pre span:before{content:counter(n);display:inline-block;width:4ch;margin-right:1ch;color:#566373;text-align:right}
+pre.wrap span{white-space:pre-wrap;word-break:break-all}
+.bar{position:sticky;top:-8px;background:#0b0f14;display:flex;align-items:center;gap:4px}.bar b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+input{width:100%;background:#141b23;border:0;color:#fff;font:inherit;padding:11px}img{max-width:100%}
+</style>
+<nav></nav><main></main>
+<script>
+const M=document.querySelector('main'),N=document.querySelector('nav');
+let D={files:[],html:'',url:'',storage:''},log=[],tab=0,open='';
+const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(text,fn)=>{const b=el('button',text);b.onclick=fn;return b};
+const names=['Elements','Sources','Console','Network','Storage'];
+names.forEach((n,i)=>N.append(btn(n,()=>show(i))));N.append(btn('✕',()=>K.close()));
+function init(d,color){D=d;document.documentElement.style.setProperty('--a',color);show(1)}
+function show(i){tab=i;open='';M.textContent='';[...N.children].forEach((b,j)=>b.className=i==j?'on':'');[elements,sources,consoleTab,network,storage][i]()}
+// Elements: pohon DOM, anak dibuat saat dibuka
+function node(n){
+ if(n.nodeType==3){const s=n.textContent.trim();return s?el('div',s.slice(0,500)):null}
+ if(n.nodeType!=1)return null;
+ const head=el('summary');head.append(el('span','<'+n.localName,'t'));
+ for(const a of n.attributes)head.append(el('span',' '+a.name,'k'),el('span','="'+a.value.slice(0,120)+'"','v'));
+ head.append(el('span','>','t'));
+ const d=el('details');d.append(head);let done=false;
+ d.ontoggle=()=>{if(done)return;done=true;for(const c of n.childNodes){const x=node(c);if(x)d.append(x)}};
+ return d}
+function elements(){const r=node(new DOMParser().parseFromString(D.html,'text/html').documentElement);M.append(r);r.open=true}
+// Sources: domain > folder > file
+function sources(){
+ const root={dirs:new Map(),files:new Map()};
+ for(const u of D.files){let p;try{p=new URL(u)}catch(e){continue}
+  if(!/^https?:/.test(p.protocol))continue;
+  const parts=p.pathname.split('/').filter(Boolean),file=(p.pathname.endsWith('/')?'(index)':parts.pop()||'(index)')+p.search;
+  let at=root;for(const s of [p.host,...parts]){if(!at.dirs.has(s))at.dirs.set(s,{dirs:new Map(),files:new Map()});at=at.dirs.get(s)}
+  at.files.set(file,u)}
+ const draw=(t,box)=>{for(const [name,c] of t.dirs){const d=el('details');d.open=true;d.append(el('summary','📁 '+name));draw(c,d);box.append(d)}
+  for(const [name,u] of t.files){const f=el('div','📄 '+name.slice(0,80),'f');f.onclick=()=>view(u);box.append(f)}};
+ draw(root,M);if(!root.dirs.size)M.append(el('div','Tidak ada file web di halaman ini. Buka situs http/https dulu.'))}
+function view(u){open=u;M.textContent='';bar(u);
+ if(/\.(png|jpe?g|gif|webp|svg|ico)(\?|$)/i.test(u)){const im=el('img');im.src=u;M.append(im)}else{M.append(el('div','Memuat…'));K.load(u)}}
+function bar(u){const b=el('div',null,'bar');b.append(btn('← File',()=>show(1)),el('b',u.split('/').pop()||u));M.append(b);return b}
+const pretty=s=>s.replace(/([{};])(?!\n)/g,'$1\n').replace(/></g,'>\n<');
+function got(u,text){if(u!==open)return;M.textContent='';const b=bar(u),pre=el('pre');
+ const fill=t=>{pre.textContent='';const a=t.split('\n');for(const l of a.slice(0,5000))pre.append(el('span',l));if(a.length>5000)pre.append(el('span','… dipotong'))};
+ let nice=false;b.append(btn('{ } Rapikan',()=>{nice=!nice;fill(nice?pretty(text):text)}),btn('Wrap',()=>pre.classList.toggle('wrap')));
+ fill(text);M.append(pre)}
+function consoleTab(){const box=el('div'),i=el('input');i.placeholder='> ketik JavaScript, lalu Enter';i.autocapitalize='off';
+ i.onkeydown=e=>{if(e.key=='Enter'&&i.value){log.push('> '+i.value);K.run(i.value);i.value=''}};
+ for(const l of log)box.append(el('div',l));box.id='log';M.append(box,i)}
+function out(r){log.push(r);const b=document.getElementById('log');if(b)b.append(el('div',r))}
+function network(){for(const n of D.net){const d=el('details');d.append(el('summary',n.type+'  '+n.ms+'ms  '+n.kb+'KB  '+(n.url.split('/').pop()||n.url).slice(0,50)),el('div',n.url));M.append(d)}}
+function storage(){const p=el('pre',null,'wrap');for(const l of D.storage.split('\n'))p.append(el('span',l));M.append(p)}
+</script>

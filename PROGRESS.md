@@ -77,8 +77,12 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 - Efek per tema di home.html dan intro (ui/IntroFx.kt): ular, hujan kode, sirkuit, tebasan/retak, radar
 - Fase 7 sebagian: ui/Inspector.kt (source, network, storage). Belum: console, edit DOM/CSS
 
+## Update v0.11 (belum di-compile/dites)
+- Inspector layar penuh (assets/inspector.html + ui/Inspector.kt): pohon DOM, pohon file + penampil kode, console, network, storage
+- Belum: edit DOM/CSS live, tangkap log console halaman
+
 ## Langkah berikutnya
-1. Build v0.10, perbaiki error compile, tes pemblokir dan halaman awal
+1. Build v0.11, perbaiki error compile, tes pemblokir dan halaman awal
 2. Sisa Fase 7: console dan elemen DOM/CSS
 3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari, Settings)
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
