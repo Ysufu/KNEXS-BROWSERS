@@ -35,6 +35,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
     // tab yang sedang memuat URL pilihan user: redirect server diizinkan
     private val trusted = mutableSetOf<WebView>()
     private var dialog: AlertDialog? = null
+    private val sites = ConcurrentHashMap<WebView, String>()
 
     private val media = ConcurrentHashMap<WebView, MutableSet<String>>()
     private val mediaExt = Regex("\\.(mp4|mkv|webm|mov|avi|m4v|m3u8)$", RegexOption.IGNORE_CASE)
@@ -155,7 +156,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
 
     private val client: WebViewClient = object : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            if (!request.isForMainFrame && Blocker.isBlocked(request.url))
+            if (!request.isForMainFrame && Blocker.isBlocked(request.url, sites[view]))
                 return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
             if (request.url.path?.let { mediaExt.containsMatchIn(it) } == true) {
                 found(view).add(request.url.toString())
@@ -169,7 +170,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
             val to = request.url
             if (to.scheme != "http" && to.scheme != "https") return true // intent://, market://
             if (!request.isForMainFrame) return false
-            if (Blocker.isBlocked(to)) {
+            if (Blocker.isBlocked(to, sites[view])) {
                 Toast.makeText(activity, "Redirect iklan diblokir", Toast.LENGTH_SHORT).show()
                 return true
             }
@@ -184,11 +185,13 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             media.remove(view)
+            sites[view] = Uri.parse(url).host.orEmpty()
             onChange()
         }
 
         override fun onPageFinished(view: WebView, url: String) {
             trusted.remove(view)
+            if (url.startsWith("http") && Blocker.active(sites[view])) view.evaluateJavascript(Blocker.COSMETIC, null)
             if (url.startsWith("http")) Library.visit(view.title ?: url, url)
             onChange()
         }
@@ -205,7 +208,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
             val link = hit.extra
             if (isUserGesture && hit.type == WebView.HitTestResult.SRC_ANCHOR_TYPE && link != null) {
                 val to = Uri.parse(link)
-                if (!Blocker.isBlocked(to)) {
+                if (!Blocker.isBlocked(to, sites[view])) {
                     if (isSafe(Uri.parse(view.url ?: ""), to)) add(link) else confirm(to) { add(link) }
                 }
             }

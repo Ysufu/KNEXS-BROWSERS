@@ -30,6 +30,7 @@ import com.knexs.browser.core.download.Scanner
 import kotlin.concurrent.thread
 import com.knexs.browser.ui.showDownloads
 import com.knexs.browser.ui.styled
+import com.knexs.browser.ui.showBlocker
 import android.webkit.URLUtil
 import android.widget.Toast
 import org.json.JSONArray
@@ -248,7 +249,7 @@ class MainActivity : Activity() {
         val items = arrayOf(
             "Download", "Bookmark halaman ini", "Daftar bookmark", "Riwayat",
             "Tema: ${themes[themeIndex].first}",
-            "Blokir iklan: ${if (Blocker.enabled) "ON" else "OFF"} (${Blocker.count.get()} diblokir)",
+            "Pemblokir iklan (${Blocker.ads.get() + Blocker.trackers.get()} diblokir)",
             "Intro: ${if (intro) "ON" else "OFF"}",
             "Posisi toolbar: ${positions[position]}",
             if (w.progress < 100) "Berhenti memuat" else "Muat ulang",
@@ -265,10 +266,7 @@ class MainActivity : Activity() {
                     applyTheme()
                     if (tabs.current.url?.startsWith("file:") == true) tabs.load(home)
                 }
-                5 -> {
-                    Blocker.enabled = !Blocker.enabled
-                    tabs.current.reload()
-                }
+                5 -> showBlocker(this, w.url) { w.reload() }
                 6 -> prefs.edit().putBoolean("intro", !intro).apply()
                 7 -> choosePosition()
                 8 -> if (w.progress < 100) w.stopLoading() else w.reload()

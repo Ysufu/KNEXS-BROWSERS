@@ -41,7 +41,7 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
    - Sudah (terbaru): foreground service, notifikasi, batch URL, jeda/lanjut semua, atur koneksi/unduhan bersamaan/limit kecepatan, hanya Wi-Fi
    - Belum: M3U8/MPD (dengan pilihan kualitas), jadwal, prioritas, folder tujuan custom, konfirmasi timpa, cek integritas, monitor clipboard (opsional, harus izin), info MIME/ukuran di media scanner, halaman download per bagian (aktif/antre/selesai/gagal)
    - Dilarang: bypass DRM, login, paywall, atau stream yang dilindungi
-6. Ad blocker — dasar. Kurang: allowlist/blocklist per situs, filter list custom, cosmetic filter, statistik, simpan status ON/OFF
+6. Ad blocker — sebagian besar (v0.7): allowlist per situs, blocklist sendiri, statistik sesi, cosmetic dasar, ON/OFF tersimpan. Kurang: impor filter list custom (EasyList), update daftar dari app, statistik permanen
 7. Web Inspector: DOM/CSS, console, network, storage, view source — belum
 8. Tes jaringan: download/upload, ping, jitter, DNS, IP publik (manual, tidak di background) — belum
 9. Security Center: HTTPS/sertifikat, mixed content, izin, privacy dashboard — belum
@@ -62,7 +62,12 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 - User: daftar download cukup video saja (tanpa item audio); audio di dalam video tetap digabung
 - Ditambah: core/download/Scanner.kt, fallback 1 koneksi, "Salin detail error", home.html animasi interaktif. Belum di-compile/dites
 
+## Update v0.7 (belum di-compile/dites)
+- Download video masih error menurut user; sengaja ditunda ke akhir
+- Fase 6 ditambah (core/Blocker.kt, ui/BlockerDialog.kt); home.html: teks neon, lampu kedip ala horor + tombol matikan
+
 ## Langkah berikutnya
-1. Build di GitHub Actions, perbaiki error, tes di HP (3 posisi toolbar; download saat app di background; jeda dari notifikasi)
-2. Fase 5B: downloader HLS (M3U8) non-DRM, lalu jadwal dan prioritas
+1. Build v0.7, perbaiki error compile, tes pemblokir dan halaman awal
+2. Fase 7: Web Inspector (console, source, elemen, network, storage)
 3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari, Settings)
+4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas

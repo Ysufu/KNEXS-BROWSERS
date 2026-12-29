@@ -32,3 +32,26 @@ function frame(){
 }
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)frame();
 </script>
+
+<div id="lamp"></div><button id="sw">💡 Efek horor</button>
+<style>
+h1{color:#fff;text-shadow:0 0 4px var(--a),0 0 12px var(--a),0 0 28px var(--a),0 0 48px var(--a)}
+#lamp{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% -5%,var(--a),transparent 65%);opacity:.14}
+#sw{position:fixed;bottom:12px;right:12px;background:none;border:1px solid var(--a);color:var(--a);border-radius:20px;padding:6px 12px;font:12px monospace}
+body.off svg,body.off h1{opacity:.12}body.off #lamp{opacity:0}
+</style>
+<script>
+const sw=document.getElementById('sw'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let on=!still,timer;
+try{if(localStorage.horror==='0')on=false}catch(e){}
+function blink(n){
+  document.body.classList.toggle('off');
+  // jeda minimal 180 ms supaya kedipan tidak terlalu cepat untuk mata
+  if(n>1)timer=setTimeout(blink,180+Math.random()*220,n-1);
+  else{document.body.classList.remove('off');timer=setTimeout(blink,2500+Math.random()*4000,4)}
+}
+function set(){clearTimeout(timer);document.body.classList.remove('off');sw.style.opacity=on?1:.4;if(on)timer=setTimeout(blink,1500,4)}
+sw.onpointerdown=e=>e.stopPropagation();
+sw.onclick=()=>{on=!on;try{localStorage.horror=on?'1':'0'}catch(e){}set()};
+set();
+</script>
