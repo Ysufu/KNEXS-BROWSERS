@@ -102,8 +102,13 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
   - Bagian "Data terpakai" (TrafficStats rx/tx) v0.15 DIHAPUS, diganti kartu Status Privasi di atas
 - Trending tetap ada di bawah, nggak diubah
 
+## Update v0.17 (belum di-compile/dites)
+- Beranda: tambah baris tanggal (format panjang, ikut locale HP) di atas kolom cari, rata tengah
+- Trending: teksnya sekarang rata tengah
+- Sering Dikunjungi: barisnya nggak bisa discroll lagi — kalau logonya kebanyakan buat satu baris, sekarang wrap ke baris baru (bukan scroll), dan rata tengah
+
 ## Langkah berikutnya
-1. Build v0.16, tes semua menu (Settings, Translate, Inspector belum pernah jalan) + beranda baru (Status Privasi, Sering Dikunjungi, Trending)
+1. Build v0.17, tes semua menu (Settings, Translate, Inspector belum pernah jalan) + beranda (tanggal, Status Privasi, Sering Dikunjungi, Trending)
 2. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari)
 3. Perluas Strings.kt ke dialog lain (Download, Pemblokir iklan, Inspector, HackBar) biar ikut bahasa
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
