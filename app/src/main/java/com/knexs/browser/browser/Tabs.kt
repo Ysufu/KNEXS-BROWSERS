@@ -16,7 +16,6 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import com.knexs.browser.core.Blocker
 import com.knexs.browser.core.Library
-import com.knexs.browser.core.Trending
 import com.knexs.browser.core.download.Downloader
 import com.knexs.browser.ui.askNotification
 import android.webkit.CookieManager
@@ -131,10 +130,8 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
             hist.put(JSONObject().put("host", host).put("url", url).put("icon", Library.favicon(host)))
             if (seen.size >= 12) break
         }
-        val trend = JSONArray()
-        Trending.items.forEach { (title, link) -> trend.put(JSONObject().put("title", title).put("link", link)) }
         val blocked = Blocker.ads.get() + Blocker.trackers.get()
-        return JSONObject().put("history", hist).put("trending", trend).put("blocked", blocked).toString()
+        return JSONObject().put("history", hist).put("blocked", blocked).toString()
     }
 
     /** Suntik ulang data beranda (riwayat/trending/data terpakai) kalau tab aktif lagi nampilin home.html. */

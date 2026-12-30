@@ -118,7 +118,6 @@ class MainActivity : Activity() {
         tabs = Tabs(this, box, ::refresh)
         applyTheme()
         tabs.add(home)
-        com.knexs.browser.core.Trending.refresh { runOnUiThread { tabs.refreshHome() } }
 
         if (prefs.getBoolean("intro", true) && ValueAnimator.areAnimatorsEnabled()) {
             screen.addView(IntroView(this, accent) { screen.removeView(it) })

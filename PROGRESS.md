@@ -51,6 +51,10 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 
 ## Status verifikasi
 - Perubahan logo, intro, toolbar, dan download service BELUM di-compile atau dites di HP
+- v0.13–v0.17: BUILD SUKSES di GitHub Actions, tidak ada error compile (dikonfirmasi user)
+- v0.17: user konfirmasi jalan di HP (beranda kasih feedback soal gap + urutan)
+- v0.18: belum di-compile/dites ulang di HP setelah perubahan
+- Belum tentu semua fitur sudah dicoba manual satu-satu di HP (menu Settings/Translate/Inspector/HackBar/beranda baru)
 
 ## Update v0.5
 - APK v0.4 sudah jalan di HP user; laporan: video hasil download error
@@ -107,8 +111,16 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 - Trending: teksnya sekarang rata tengah
 - Sering Dikunjungi: barisnya nggak bisa discroll lagi — kalau logonya kebanyakan buat satu baris, sekarang wrap ke baris baru (bukan scroll), dan rata tengah
 
+## Update v0.18 (belum di-compile/dites)
+- User konfirmasi v0.17 jalan di HP, tapi beranda-nya kasih feedback (screenshot): gap kosong kejauhan sebelum kartu, dan urutannya nggak pas
+- Perbaikan:
+  - `.hero` nggak lagi dipaksa min-height:88vh (itu penyebab gap kosong raksasa) — sekarang cuma padding atas 18vh (pas buat ngasih ruang lampu neon) + padding bawah kecil, tinggi ngikutin isi aslinya
+  - Urutan beranda sekarang: tanggal → logo+tagline+cari → kartu Sering Dikunjungi → kartu Status Privasi
+  - Trending/RSS berita DIHAPUS TOTAL sesuai permintaan: core/Trending.kt dihapus, pemanggilannya di MainActivity.kt & Tabs.kt dicabut, markup+CSS+JS di home.html juga dibuang
+- Belum dites ulang di HP setelah perubahan ini
+
 ## Langkah berikutnya
-1. Build v0.17, tes semua menu (Settings, Translate, Inspector belum pernah jalan) + beranda (tanggal, Status Privasi, Sering Dikunjungi, Trending)
+1. Build v0.18, cek beranda (gap, urutan, Trending sudah tidak ada) + Settings/Translate/Inspector/HackBar yang belum pernah dicoba manual
 2. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari)
 3. Perluas Strings.kt ke dialog lain (Download, Pemblokir iklan, Inspector, HackBar) biar ikut bahasa
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
