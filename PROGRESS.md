@@ -95,28 +95,16 @@ Baca file ini sampai habis sebelum mengubah kode. Kirim zip project + kalimat:
 - Bahasa: Strings.kt, default English. BARU mencakup toolbar + menu + Settings. Dialog lain (Download, Pemblokir iklan, Bookmark/Riwayat list, Inspector, HackBar) masih bahasa Indonesia saja, belum ikut setting bahasa
 - Tools baru: Translate halaman (ui/Translate.kt) — suntik widget Website Translator Google tanpa API key, pilih bahasa tujuan atau isi kode sendiri. Butuh internet; situs dengan CSP ketat bisa menolak widgetnya
 
-## Update v0.15 (belum di-compile/dites)
-- Beranda (home.html) sekarang ada isi di bawah logo, bisa di-scroll:
-  - **Riwayat**: baris logo situs yang pernah dibuka (favicon asli situs ditangkap pas pertama kali kebuka lewat onReceivedIcon, disimpan kecil & lokal — bukan dari layanan luar), cuma logo bulat, tanpa judul/URL kayak diminta. Situs yang belum sempat ke-capture logonya tampil huruf awal domainnya
-  - **Trending**: daftar judul berita, ambil dari RSS Google News sesuai bahasa+wilayah HP (tanpa API key, core/Trending.kt). Kalau gagal/nggak ada internet, bagian ini cuma nggak nongol (nggak nge-crash)
-  - **Data terpakai**: perkiraan rx/tx byte aplikasi dari TrafficStats, sejak HP terakhir restart (bukan sejak install, device-dependant, ada yang nggak dukung baca ini)
-- Struktur home.html dirapikan: logo+search dibungkus `.hero` biar bagian baru di bawahnya bisa discroll (sebelumnya seluruh body overflow:hidden)
+## Update v0.16 (belum di-compile/dites)
+- Beranda dirombak ngikutin referensi (screenshot browser Brave) yang user kasih:
+  - Kartu **Status Privasi**: Pelacak & Iklan Diblokir (hitungan asli dari pemblokir, sesi berjalan), Perkiraan Data Dihemat & Est. Penghematan Waktu (dua ini PERKIRAAN pakai asumsi kasar ~15KB & ~50ms per item diblokir, bukan ukuran asli — gampang dikira akurat padahal cuma estimasi gaya Brave)
+  - Kartu **Sering Dikunjungi**: diganti dari sebelumnya cuma logo bulat polos jadi logo + nama domain di bawahnya (balik ikut referensi terbaru, beda dari permintaan "cuma logo" sebelumnya)
+  - Bagian "Data terpakai" (TrafficStats rx/tx) v0.15 DIHAPUS, diganti kartu Status Privasi di atas
+- Trending tetap ada di bawah, nggak diubah
 
 ## Langkah berikutnya
-1. Build v0.13, perbaiki error compile, tes pemblokir dan halaman awal
-2. Sisa Fase 7: console dan elemen DOM/CSS
-3. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari)
-4. Perluas Strings.kt ke dialog lain (Download, Pemblokir iklan, Inspector, HackBar) biar ikut bahasa
+1. Build v0.16, tes semua menu (Settings, Translate, Inspector belum pernah jalan) + beranda baru (Status Privasi, Sering Dikunjungi, Trending)
+2. Lanjut Fase 4 yang tertinggal (incognito, mode desktop, find in page, mesin pencari)
+3. Perluas Strings.kt ke dialog lain (Download, Pemblokir iklan, Inspector, HackBar) biar ikut bahasa
 4. Di akhir: perbaiki download video (minta "Salin detail error" dari user), jadwal dan prioritas
 
-## Update v0.14 (belum di-compile/dites)
-- Sisa Fase 7 kelar: Inspector sekarang bisa
-  - Console: nangkep console.log/warn/error/info dan error JS dari halaman asli, tampil bareng hasil eval manual. Catatan jujur: cuma aktif sejak Inspector dibuka sampai halaman reload/navigasi lagi, nggak permanen
-  - Elements: tiap tag ada tombol ✎ buat edit outerHTML elemen itu dan simpan langsung ke halaman asli (pakai selector nth-of-type dari snapshot saat dibuka — kalau halaman berubah struktur di antara waktu buka Inspector dan simpan, bisa gagal/salah sasaran)
-  - Panel "CSS kustom" di atas Elements: tulis CSS, Terapkan langsung ke halaman lewat tag <style> sisipan, atau Bersihkan
-- Fix compile (sebelum v0.14)
-  - MainActivity.kt: EditText(this).apply { hint = t(this,...) } — di dalam apply{}, `this` itu si EditText, bukan Activity → ganti this@MainActivity (bikin error compile, sudah diperbaiki)
-  - SettingsView.kt: pakai Strings.lang(a) tapi lupa import com.knexs.browser.Strings (sudah ditambah)
-
-## Langkah berikutnya
-1. Build v0.15, tes semua menu (Settings, Translate, Inspector belum pernah jalan) + beranda baru (riwayat/trending/data terpakai)

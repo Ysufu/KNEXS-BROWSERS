@@ -133,10 +133,8 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         }
         val trend = JSONArray()
         Trending.items.forEach { (title, link) -> trend.put(JSONObject().put("title", title).put("link", link)) }
-        val uid = android.os.Process.myUid()
-        val rx = android.net.TrafficStats.getUidRxBytes(uid).let { if (it < 0) 0L else it }
-        val tx = android.net.TrafficStats.getUidTxBytes(uid).let { if (it < 0) 0L else it }
-        return JSONObject().put("history", hist).put("trending", trend).put("rx", rx).put("tx", tx).toString()
+        val blocked = Blocker.ads.get() + Blocker.trackers.get()
+        return JSONObject().put("history", hist).put("trending", trend).put("blocked", blocked).toString()
     }
 
     /** Suntik ulang data beranda (riwayat/trending/data terpakai) kalau tab aktif lagi nampilin home.html. */
