@@ -120,7 +120,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         if (list.isEmpty()) add(home) else select(minOf(index, list.lastIndex))
     }
 
-    // Data buat beranda: riwayat (logo situs saja, maks 12 situs unik terbaru), trending, dan data terpakai sejak HP aktif.
+    // Data buat beranda: riwayat (logo situs saja, maks 12 situs unik terbaru) + hitungan pemblokiran sesi.
     private fun homeData(): String {
         val seen = LinkedHashSet<String>()
         val hist = JSONArray()
@@ -134,7 +134,7 @@ class Tabs(private val activity: Activity, private val box: FrameLayout, private
         return JSONObject().put("history", hist).put("blocked", blocked).toString()
     }
 
-    /** Suntik ulang data beranda (riwayat/trending/data terpakai) kalau tab aktif lagi nampilin home.html. */
+    /** Suntik ulang data beranda (riwayat + hitungan pemblokiran) kalau tab aktif lagi nampilin home.html. */
     fun refreshHome() {
         val w = current
         if (w.url?.contains("home.html") == true) w.evaluateJavascript("window.initHome && window.initHome(${homeData()})", null)
